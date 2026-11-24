@@ -1,4 +1,4 @@
-# BrandPulse — run the whole MVP with: docker compose up --build
+# SentrioPulse — run the whole MVP with: docker compose up --build
 services:
   backend:
     build: ./backend

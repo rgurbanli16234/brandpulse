@@ -1,1 +1,1 @@
-"""BrandPulse backend application package."""
+"""SentrioPulse backend application package."""

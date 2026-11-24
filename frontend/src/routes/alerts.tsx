@@ -19,7 +19,7 @@ import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/alerts")({
-  head: () => ({ meta: [{ title: "Alerts — BrandPulse" }] }),
+  head: () => ({ meta: [{ title: "Alerts — SentrioPulse" }] }),
   component: AlertsPage,
 });
 
@@ -58,41 +58,60 @@ function AlertsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-4xl space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {t("alerts.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t("alerts.subtitle")}</p>
+      <div className="mx-auto w-full max-w-5xl space-y-8 pb-10">
+        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              {t("alerts.title")}
+            </h1>
+            <p className="mt-2 text-base text-muted-foreground">{t("alerts.subtitle")}</p>
+          </div>
+          <Tabs
+            value={filter}
+            onValueChange={(value) => setFilter(value as Filter)}
+            className="w-full sm:w-auto"
+          >
+            <TabsList className="h-11 rounded-2xl bg-muted/30 p-1 ring-1 ring-black/5">
+              <TabsTrigger
+                value="unread"
+                className="rounded-xl px-6 text-sm font-bold data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-zinc-800"
+              >
+                {t("alerts.unread")}
+              </TabsTrigger>
+              <TabsTrigger
+                value="all"
+                className="rounded-xl px-6 text-sm font-bold data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-zinc-800"
+              >
+                {t("alerts.all")}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </header>
 
-        <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-          <TabsList>
-            <TabsTrigger value="unread">{t("alerts.unread")}</TabsTrigger>
-            <TabsTrigger value="all">{t("alerts.all")}</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
         {alerts.isPending ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-28 w-full" />
+              <Skeleton key={index} className="h-32 w-full rounded-[2rem]" />
             ))}
           </div>
         ) : alerts.isError ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="rounded-[2rem] border-none shadow-panel">
             <AlertTitle>{t("alerts.errors.loadTitle")}</AlertTitle>
             <AlertDescription>{errorMessage(alerts.error, t("alerts.errors.loadBody"))}</AlertDescription>
           </Alert>
         ) : items.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-              <BellRing className="h-6 w-6 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">{t("alerts.empty")}</p>
+          <Card className="rounded-[2rem] border-none shadow-panel bg-card/50 backdrop-blur-sm">
+            <CardContent className="flex flex-col items-center gap-4 py-20 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-muted/50 text-muted-foreground/40">
+                <BellRing className="h-8 w-8" />
+              </div>
+              <p className="max-w-[200px] text-sm font-bold text-muted-foreground/40 uppercase tracking-wider">
+                {t("alerts.empty")}
+              </p>
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {items.map((alert) => (
               <AlertCard
                 key={alert.id}
@@ -120,31 +139,45 @@ function AlertCard({
   const { t } = useTranslation("app");
 
   return (
-    <Card className={cn(alert.acknowledged && "border-border/60 bg-card/60")}>
-      <CardContent className="flex flex-col gap-3 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <PriorityBadge tier={alert.tier} />
+    <Card
+      className={cn(
+        "transition-all duration-300 rounded-[2rem] border-none shadow-panel bg-card/50 backdrop-blur-sm",
+        alert.acknowledged ? "opacity-70 grayscale-[0.5]" : "hover:shadow-xl hover:-translate-y-1 hover:bg-card",
+      )}
+    >
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <PriorityBadge tier={alert.tier} className="shadow-none border-none bg-muted/50 text-muted-foreground/70" />
           {alert.acknowledged ? (
-            <Badge variant="secondary" className="gap-1 text-muted-foreground">
+            <Badge
+              variant="secondary"
+              className="gap-1 rounded-lg border-none bg-emerald-500/10 text-[10px] font-bold uppercase tracking-wider text-emerald-600"
+            >
               <Check className="h-3 w-3" /> {t("alerts.acknowledged")}
             </Badge>
-          ) : null}
-          <span className="text-xs text-muted-foreground">{alert.channel}</span>
-          <span className="text-numeric text-xs text-muted-foreground">
+          ) : (
+            <div className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+          )}
+          <span className="rounded-lg bg-muted/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/50">
+            {alert.channel}
+          </span>
+          <span className="text-numeric text-[10px] font-bold uppercase tracking-wider text-muted-foreground/40">
             {relativeTime(alert.sent_at)}
           </span>
         </div>
 
-        <p className="text-sm leading-relaxed text-foreground">{alert.summary}</p>
+        <p className="text-sm font-bold leading-relaxed text-foreground/80">{alert.summary}</p>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
           <Link
             to="/threads/$id"
             params={{ id: String(alert.thread_id) }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            className="group inline-flex items-center gap-2 text-sm font-bold text-primary transition-colors hover:text-primary/80"
           >
-            {alert.thread_title ?? t("alerts.untitledThread")}
-            <ExternalLink className="h-3.5 w-3.5" />
+            <span className="truncate max-w-[300px]">{alert.thread_title ?? t("alerts.untitledThread")}</span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary/10 transition-colors group-hover:bg-primary/20">
+              <ExternalLink className="h-3.5 w-3.5" />
+            </div>
           </Link>
           {alert.acknowledged ? null : (
             <Button
@@ -152,8 +185,9 @@ function AlertCard({
               variant="outline"
               onClick={onAcknowledge}
               disabled={acknowledging}
+              className="h-9 gap-2 rounded-xl border-none bg-white font-bold shadow-panel ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-900"
             >
-              <Check className="h-3.5 w-3.5" /> {t("alerts.acknowledge")}
+              <Check className="h-4 w-4 text-emerald-500" /> {t("alerts.acknowledge")}
             </Button>
           )}
         </div>
@@ -161,3 +195,4 @@ function AlertCard({
     </Card>
   );
 }
+

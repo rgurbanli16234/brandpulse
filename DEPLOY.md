@@ -1,4 +1,4 @@
-# DEPLOY.md — hosting BrandPulse (Brand Complaint Radar)
+# DEPLOY.md — hosting SentrioPulse (Brand Complaint Radar)
 
 One public URL, one container: the FastAPI backend serves both the JSON API under
 `/api/v1` and the pre-built single-page frontend at `/`.

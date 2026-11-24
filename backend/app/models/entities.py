@@ -1,4 +1,4 @@
-"""ORM models for BrandPulse.
+"""ORM models for SentrioPulse.
 
 Every entity that belongs to a customer carries ``business_id`` so the app is
 multi-business from the start.
@@ -58,6 +58,20 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     business: Mapped[Business] = relationship(back_populates="users")
+
+
+class PasswordResetToken(Base):
+    """A single-use password-reset token (only its hash is stored)."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # SHA-256 hex of the raw token; the raw value is only ever emailed, never stored.
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Keyword(Base):

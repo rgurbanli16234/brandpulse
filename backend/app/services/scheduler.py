@@ -13,14 +13,19 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy import select
 
 from ..config import get_settings
-from ..db import SessionLocal
+from ..db import SessionLocal, is_postgresql
 from ..models import Business
+from .backup import run_scheduled_backup
 from .ingest import sync_business_sources
 from .pipeline import run_pipeline
 
 logger = logging.getLogger(__name__)
 
 JOB_ID = "pipeline"
+BACKUP_JOB_ID = "backup"
+# The backup job ticks hourly; ``run_scheduled_backup`` only writes a file when the
+# newest backup is older than BACKUP_INTERVAL_HOURS, so this survives restarts.
+BACKUP_CHECK_MINUTES = 60
 
 _scheduler: BackgroundScheduler | None = None
 
@@ -44,6 +49,14 @@ def run_scheduled_sync() -> dict[str, int]:
     if mentions:
         logger.info("Scheduled sync: %s new mention(s) across %s business(es).", mentions, businesses)
     return {"businesses": businesses, "mentions": mentions}
+
+
+def run_scheduled_backup_job() -> None:
+    """Wrapper: a failed backup must never surface as an unhandled scheduler error."""
+    try:
+        run_scheduled_backup()
+    except Exception:  # noqa: BLE001 - backups are best-effort
+        logger.exception("Scheduled backup failed.")
 
 
 def start_scheduler() -> BackgroundScheduler | None:
@@ -71,13 +84,40 @@ def start_scheduler() -> BackgroundScheduler | None:
             max_instances=1,
             coalesce=True,
         )
+        if is_postgresql():
+            # No local file to copy: Neon/Render Postgres handle backups natively, so
+            # the SQLite file-backup job is not registered at all.
+            logger.info(
+                "PostgreSQL detected: the file-based backup job is disabled "
+                "(backups are managed by the database provider)."
+            )
+        else:
+            scheduler.add_job(
+                run_scheduled_backup_job,
+                "interval",
+                minutes=BACKUP_CHECK_MINUTES,
+                id=BACKUP_JOB_ID,
+                replace_existing=True,
+                max_instances=1,
+                coalesce=True,
+            )
         scheduler.start()
     except Exception:
         logger.exception("Could not start the scheduler; continuing without it.")
         return None
 
     _scheduler = scheduler
-    logger.info("Scheduler started (every %s min).", settings.pipeline_interval_minutes)
+    if is_postgresql():
+        logger.info(
+            "Scheduler started (sync every %s min; PostgreSQL backups are provider-managed).",
+            settings.pipeline_interval_minutes,
+        )
+    else:
+        logger.info(
+            "Scheduler started (sync every %s min, backups checked hourly, keep %s).",
+            settings.pipeline_interval_minutes,
+            settings.backups_keep,
+        )
     return _scheduler
 
 

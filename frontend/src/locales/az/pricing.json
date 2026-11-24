@@ -2,7 +2,7 @@
   "page": {
     "eyebrow": "Qiymətlər",
     "title": "Sadə tariflər, açıq şəkildə göstərilmiş",
-    "subtitle": "Pulsuz demo tarifi ilə başlayın və BrandPulse-in sizin qeydlərinizlə necə işlədiyini görün. Aşağıdakı hər funksiyanın bu gün mövcud, yoxsa tezliklə olacağı aydın göstərilib — heç nə süslənmir."
+    "subtitle": "Pulsuz demo tarifi ilə başlayın və SentrioPulse-in sizin qeydlərinizlə necə işlədiyini görün. Aşağıdakı hər funksiyanın bu gün mövcud, yoxsa tezliklə olacağı aydın göstərilib — heç nə süslənmir."
   },
   "plans": {
     "billingAria": "Ödəniş dövrü",
@@ -18,7 +18,7 @@
     "items": {
       "demo": {
         "name": "Demo",
-        "tagline": "BrandPulse-i nümunə məlumatlar üzərində sınamaq üçün lazım olan hər şey.",
+        "tagline": "SentrioPulse-i nümunə məlumatlar üzərində sınamaq üçün lazım olan hər şey.",
         "cta": "Pulsuz başla"
       },
       "pro": {
@@ -133,7 +133,7 @@
       },
       "mentions": {
         "question": "Qeydlər haradan gəlir?",
-        "answer": "BrandPulse-ə verdiyiniz yerdən: CSV yükləmələri, analiz meydançasına yerləşdirdiyiniz mətnlər və RSS lentləri. BrandPulse sosial şəbəkələri qazımır və onlara daxil olmur, ona görə bu versiyada X, Instagram və ya Facebook monitorinqi yoxdur."
+        "answer": "SentrioPulse-ə verdiyiniz yerdən: CSV yükləmələri, analiz meydançasına yerləşdirdiyiniz mətnlər və RSS lentləri. SentrioPulse sosial şəbəkələri qazımır və onlara daxil olmur, ona görə bu versiyada X, Instagram və ya Facebook monitorinqi yoxdur."
       },
       "data": {
         "question": "Məlumatlarımla nə olur?",

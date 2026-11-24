@@ -1,0 +1,69 @@
+{
+  "draftNotice": "Qaralama — bu səhifə nümunədir. Xidmət işə düşməzdən əvvəl hüquqşünas və ya müəlliminiz tərəfindən yoxlanmalıdır.",
+  "lastUpdated": "Son yenilənmə: 2026",
+  "backHome": "Ana səhifəyə qayıt",
+  "privacy": {
+    "title": "Məxfilik Siyasəti",
+    "metaTitle": "Məxfilik Siyasəti — SentrioPulse",
+    "metaDescription": "SentrioPulse sizin məlumatlarınızı necə toplayır, istifadə edir və qoruyur.",
+    "intro": "SentrioPulse kiçik və orta bizneslər üçün nəzərdə tutulmuş brend izləmə alətidir. Bu səhifə sadə dildə xidmətin hansı məlumatlarla işlədiyini və bunun səbəbini izah edir. Bu, qaralamadır və hüquqi məsləhət deyil.",
+    "sections": {
+      "collect": {
+        "title": "Nə toplayırıq",
+        "body": "Hesab yaratdığınız zaman e-poçt ünvanınızı, təhlükəsiz şəkildə heşlənmiş parolu və biznesinizin adını saxlayırıq. Əlavə etdiyiniz qeydlər (CSV faylları, əl ilə yapışdırma və ya RSS lentləri) analizatorun çıxardığı əhval-ruhiyyə, mövzu və prioritetlə birlikdə saxlanılır."
+      },
+      "use": {
+        "title": "Necə istifadə edirik",
+        "body": "Məlumatlarınız yalnız məhsulu sizin üçün işlətmək üçün istifadə olunur: idarə panelini göstərmək, şikayətləri hadisə mövzularında qruplaşdırmaq və sizə xəbərdarlıq göndərmək. Məlumatlarınızı satmırıq və modelləri öyrətmək üçün istifadə etmirik."
+      },
+      "storage": {
+        "title": "Harada saxlanılır",
+        "body": "Verilənlər bazası xidmətə qoşulmuş özəl daimi diskdə yerləşir. Avtomatik gündəlik ehtiyat nüsxələri həmin diskdə saxlanılır və yalnız ən son üç nüsxə saxlanılır."
+      },
+      "sharing": {
+        "title": "Paylaşma",
+        "body": "Məlumatlarınızı üçüncü tərəflərlə paylaşmırıq; yalnız özünüz konfiqurasiya etdiyiniz xidmət (məsələn, xəbərdarlıqları çatdırmaq üçün e-poçt provayderi) buna ehtiyac duyduqda istisnadır."
+      },
+      "rights": {
+        "title": "Sizin seçimləriniz",
+        "body": "Parolunuzu dəyişə və hesabınızı bütün məlumatları ilə birlikdə istənilən vaxt Tənzimləmələr səhifəsindən silə bilərsiniz. Silmə dərhal və geri qaytarılmazdır."
+      },
+      "contact": {
+        "title": "Əlaqə",
+        "body": "Bu qaralama ilə bağlı suallarınız var? Bu SentrioPulse nüsxəsini idarə edən şəxslə əlaqə saxlayın."
+      }
+    }
+  },
+  "terms": {
+    "title": "İstifadə Şərtləri",
+    "metaTitle": "İstifadə Şərtləri — SentrioPulse",
+    "metaDescription": "Kiçik bizneslər üçün prototip olan SentrioPulse-dan istifadə qaydaları.",
+    "intro": "Bu şərtlər SentrioPulse-dan — kiçik və orta bizneslər üçün prototipdən — necə istifadə edə biləcəyinizi izah edir. Bunlar qaralamadır və xidmət işə düşməzdən əvvəl yoxlanmalıdır.",
+    "sections": {
+      "service": {
+        "title": "Xidmət",
+        "body": "SentrioPulse təqdim etdiyiniz qeydləri toplayır, əhval-ruhiyyəsini balayır, əlaqəli şikayətləri hadisə mövzularında qruplaşdırır və xəbərdarlıq yaradır. Analiz nümunəvidir və fakt kimi qəbul edilməməlidir."
+      },
+      "accounts": {
+        "title": "Hesablar",
+        "body": "Giriş az sayda dəvət olunmuş istifadəçi ilə məhdudlaşır. Parolunuzu gizli saxlayın və dəvət kodunu yalnız dəvət etmək istədiyiniz şəxslərlə paylaşın. Hesabınızdakı fəaliyyətə görə siz cavabdehsiniz."
+      },
+      "use": {
+        "title": "Məqbul istifadə",
+        "body": "Xidmətdən toplamağa icazəniz olmayan məlumatları toplamaq, qanunu pozmaq və ya xidməti həddindən artıq yükləmək üçün istifadə etməyin. Qeyd mənbələri CSV yükləmələri, əl ilə yapışdırma və RSS lentləri ilə məhdudlaşır."
+      },
+      "data": {
+        "title": "Sizin məlumatlarınız",
+        "body": "Əlavə etdiyiniz qeydlərin sahibliyi sizdə qalır. Onları emal etməyə icazəniz olduğuna əmin olmaq sizin məsuliyyətinizdir. Hesabınızı və bütün məlumatlarını istənilən vaxt silə bilərsiniz."
+      },
+      "availability": {
+        "title": "Əlçatanlıq və dəyişikliklər",
+        "body": "Bu kiçik buraxılış olduğu üçün xidmət yeniləmə və ya yenidən başlatma zamanı qısa müddət əlçatmaz ola bilər. Xüsusiyyətlər və bu şərtlər dəyişə bilər; xidmətdən istifadəni davam etdirməyiniz cari versiyanı qəbul etdiyiniz anlamına gəlir."
+      },
+      "liability": {
+        "title": "Məsuliyyətin məhdudlaşdırılması",
+        "body": "Xidmət olduğu kimi, heç bir zəmanət olmadan təqdim olunur. Qanunun icazə verdiyi həddə, operatorlar analizə əsaslanaraq verdiyiniz qərarlara görə məsuliyyət daşımır."
+      }
+    }
+  }
+}

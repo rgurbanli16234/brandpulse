@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# BrandPulse — lean single-container image for 512 MB hosts (Render free tier).
+# SentrioPulse — lean single-container image for 512 MB hosts (Render).
 #
 # Identical to ./Dockerfile except it does NOT install torch/transformers or bake the
 # neural sentiment model: on a 512 MB instance the model cannot be loaded, so the rule
@@ -7,7 +7,7 @@
 # fast instead of downloading ~3 GB it can never use.
 #
 #   docker build -f Dockerfile.render -t brandpulse-lean .
-#   docker run -p 7860:7860 brandpulse-lean
+#   docker run -p 7860:7860 -v brandpulse-data:/var/data brandpulse-lean
 
 # ---------------------------------------------------------------------------
 # Stage 1 — build the frontend into a static SPA (index.html + /assets)
@@ -32,18 +32,23 @@ RUN npm run build
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim AS runtime
 
+# DATABASE_URL is injected by Render (a PostgreSQL / Neon.tech connection string) and
+# is deliberately NOT baked into the image: with ENVIRONMENT=production the app refuses
+# to start without a real database rather than silently writing to a throwaway SQLite
+# file. See render.yaml, where the key is `sync: false` (dashboard-entered).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     ENVIRONMENT=production \
     FRONTEND_DIR=/app/frontend_dist \
-    DATABASE_URL=sqlite:////app/data/brandpulse.db \
+    DATA_DIR=/var/data \
     ANALYZER=rules \
-    AUTO_SEED=true \
+    AUTO_SEED=false \
     ENABLE_SCHEDULER=true \
     CORS_ORIGIN_REGEX= \
     PORT=7860
 
+# The app user owns the code; /var/data is chowned to it by the entrypoint.
 RUN useradd -m -u 1000 user
 
 WORKDIR /app
@@ -55,13 +60,14 @@ COPY backend/app ./app
 
 COPY --from=frontend /fe/.output/public ./frontend_dist
 
-RUN mkdir -p /app/data && chown -R user:user /app
-
-USER user
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh && chown -R user:user /app
 
 EXPOSE 7860
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:' + __import__('os').environ.get('PORT','7860') + '/health')" || exit 1
 
+# Starts as root only to fix /var/data ownership, then drops to uid 1000 (entrypoint.sh).
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]

@@ -1,0 +1,4 @@
+# Keep shell scripts LF so they stay runnable inside the Linux container,
+# even when the repo is cloned on Windows.
+*.sh text eol=lf
+docker/entrypoint.sh text eol=lf

@@ -2,7 +2,7 @@
   "page": {
     "eyebrow": "Pricing",
     "title": "Simple plans, clearly labelled",
-    "subtitle": "Start with the free demo plan and see how BrandPulse handles your own mentions. Every feature below is marked as available today or coming soon — nothing is dressed up."
+    "subtitle": "Start with the free demo plan and see how SentrioPulse handles your own mentions. Every feature below is marked as available today or coming soon — nothing is dressed up."
   },
   "plans": {
     "billingAria": "Billing period",
@@ -18,7 +18,7 @@
     "items": {
       "demo": {
         "name": "Demo",
-        "tagline": "Everything you need to try BrandPulse on sample data.",
+        "tagline": "Everything you need to try SentrioPulse on sample data.",
         "cta": "Start free"
       },
       "pro": {
@@ -133,7 +133,7 @@
       },
       "mentions": {
         "question": "Where do the mentions come from?",
-        "answer": "From what you give BrandPulse: CSV uploads, text you paste into the playground, and RSS feeds. BrandPulse does not scrape or log into social networks, so there is no X, Instagram or Facebook monitoring in this version."
+        "answer": "From what you give SentrioPulse: CSV uploads, text you paste into the playground, and RSS feeds. SentrioPulse does not scrape or log into social networks, so there is no X, Instagram or Facebook monitoring in this version."
       },
       "data": {
         "question": "What happens to my data?",

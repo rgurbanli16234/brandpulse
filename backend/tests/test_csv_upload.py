@@ -71,7 +71,9 @@ def test_csv_rows_without_external_id_dedupe_by_content(client: TestClient, auth
 def test_csv_requires_a_text_column(client: TestClient, auth: dict[str, str]) -> None:
     response = upload(client, auth, "author,engagement\nEmma,10\n")
     assert response.status_code == 400
-    assert "text" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert detail["code"] == "csv_missing_column"
+    assert "text" in detail["message"]
 
 
 def test_csv_tolerates_malformed_numeric_cells(client: TestClient, auth: dict[str, str]) -> None:

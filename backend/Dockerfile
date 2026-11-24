@@ -1,4 +1,4 @@
-# BrandPulse backend — FastAPI + uvicorn on SQLite.
+# SentrioPulse backend — FastAPI + uvicorn on SQLite.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

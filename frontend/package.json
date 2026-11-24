@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "i18n:check": "node scripts/i18n-check.mjs"
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "shell:check": "node scripts/shell-check.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

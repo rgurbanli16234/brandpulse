@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -55,3 +56,27 @@ def decode_access_token(token: str) -> dict | None:
         return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     except jwt.PyJWTError:
         return None
+
+
+def hash_token(raw: str) -> str:
+    """SHA-256 hex of a token; only the hash is stored or compared."""
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def generate_reset_token() -> tuple[str, str]:
+    """Return a (raw, hash) password-reset token pair.
+
+    The raw value is emailed to the user and never stored or logged; the hash is
+    what lives in the database.
+    """
+    raw = secrets.token_urlsafe(32)
+    return raw, hash_token(raw)
+
+
+def constant_time_equals(provided: str | None, expected: str) -> bool:
+    """Constant-time string comparison.
+
+    Hashes both sides first so inputs of different lengths still take the same
+    time, which keeps `INVITE_CODE` checks free of timing side channels.
+    """
+    return hmac.compare_digest(hash_token(provided or ""), hash_token(expected))

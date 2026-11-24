@@ -19,7 +19,7 @@ const THREAD_DETAIL_PATH = /^\/threads\/\d+$/;
 
 export function useDocumentMeta(): void {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { t, i18n } = useTranslation(["common", "audiences", "blog"]);
+  const { t, i18n } = useTranslation(["common", "audiences", "blog", "legal"]);
 
   useEffect(() => {
     const audienceMatch = AUDIENCE_PATH.exec(pathname);
@@ -87,6 +87,10 @@ export function useDocumentMeta(): void {
       };
     } else if (pathname === "/settings") {
       meta = { title: t("common:meta.settings.title"), description: t("common:meta.settings.description") };
+    } else if (pathname === "/privacy") {
+      meta = { title: t("legal:privacy.metaTitle"), description: t("legal:privacy.metaDescription") };
+    } else if (pathname === "/terms") {
+      meta = { title: t("legal:terms.metaTitle"), description: t("legal:terms.metaDescription") };
     }
 
     if (!meta) return;

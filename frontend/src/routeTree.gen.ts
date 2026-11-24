@@ -17,7 +17,9 @@ import { Route as MentionsRouteImport } from './routes/mentions'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as ForSlugRouteImport } from './routes/for.$slug'
@@ -64,9 +66,19 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -104,7 +116,9 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/playground': typeof PlaygroundRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/for/$slug': typeof ForSlugRoute
   '/threads/$id': typeof ThreadsIdRoute
@@ -120,7 +134,9 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/playground': typeof PlaygroundRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/for/$slug': typeof ForSlugRoute
   '/threads/$id': typeof ThreadsIdRoute
@@ -137,7 +153,9 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/playground': typeof PlaygroundRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/for/$slug': typeof ForSlugRoute
   '/threads/$id': typeof ThreadsIdRoute
@@ -155,7 +173,9 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/playground'
     | '/pricing'
+    | '/privacy'
     | '/settings'
+    | '/terms'
     | '/blog/$slug'
     | '/for/$slug'
     | '/threads/$id'
@@ -171,7 +191,9 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/playground'
     | '/pricing'
+    | '/privacy'
     | '/settings'
+    | '/terms'
     | '/blog/$slug'
     | '/for/$slug'
     | '/threads/$id'
@@ -187,7 +209,9 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/playground'
     | '/pricing'
+    | '/privacy'
     | '/settings'
+    | '/terms'
     | '/blog/$slug'
     | '/for/$slug'
     | '/threads/$id'
@@ -204,7 +228,9 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   PlaygroundRoute: typeof PlaygroundRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   SettingsRoute: typeof SettingsRoute
+  TermsRoute: typeof TermsRoute
   BlogSlugRoute: typeof BlogSlugRoute
   ForSlugRoute: typeof ForSlugRoute
   ThreadsIdRoute: typeof ThreadsIdRoute
@@ -270,11 +296,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/': {
@@ -324,7 +364,9 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   PlaygroundRoute: PlaygroundRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   SettingsRoute: SettingsRoute,
+  TermsRoute: TermsRoute,
   BlogSlugRoute: BlogSlugRoute,
   ForSlugRoute: ForSlugRoute,
   ThreadsIdRoute: ThreadsIdRoute,

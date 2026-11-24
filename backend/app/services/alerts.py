@@ -128,7 +128,7 @@ def create_alerts(
         sent += 1
 
         if business.alert_email and _send_email(
-            business.alert_email, f"[BrandPulse] {tier}: {thread.title}", summary
+            business.alert_email, f"[SentrioPulse] {tier}: {thread.title}", summary
         ):
             db.add(Alert(thread_id=thread.id, tier=tier, summary=summary, channel="email"))
 

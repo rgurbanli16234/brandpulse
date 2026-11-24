@@ -185,7 +185,7 @@ def generate_mentions(now: datetime | None = None, target: int = 300, seed: int 
                 "text": text,
                 "author": rng.choice(AUTHORS[language]),
                 "author_followers": followers,
-                "url": f"https://demo.brandpulse.app/post/{index}",
+                "url": f"https://demo.sentriopulse.com/post/{index}",
                 "created_at": created_at,
                 "engagement": engagement,
                 "external_id": f"demo-{index}",

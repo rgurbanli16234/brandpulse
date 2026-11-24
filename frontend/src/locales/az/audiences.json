@@ -6,21 +6,21 @@
     "signUpFree": "Pulsuz qeydiyyat",
     "seeHowItWorks": "Necə işlədiyinə baxın",
     "complaintsTitle": "Müştəriləriniz nədən şikayət edir",
-    "complaintsSubtitle": "BrandPulse-in oxuduğu üç dildə real nümunələr — hər biri aid olduğu əhval-ruhiyyə və mövzu ilə birlikdə.",
-    "helpTitle": "BrandPulse necə kömək edir",
+    "complaintsSubtitle": "SentrioPulse-in oxuduğu üç dildə real nümunələr — hər biri aid olduğu əhval-ruhiyyə və mövzu ilə birlikdə.",
+    "helpTitle": "SentrioPulse necə kömək edir",
     "alertTitle": "Alacağınız xəbərdarlıq",
     "alertEyebrow": "Hadisə xəbərdarlığı",
     "prioritySuffix": "{{priority}} prioritet",
     "draftLabel": "Təklif olunan cavab layihəsi",
     "draftNote": "Nəzərdən keçirib redaktə edəcəyiniz layihə — heç vaxt avtomatik göndərilmir.",
     "ctaTitle": "Öz qeydlərinizlə başlayın",
-    "ctaBody": "CSV yükləyin və ya bir neçə rəyi yapışdırın və BrandPulse-in onlara necə bal verdiyini görün. Azərbaycanda və ondan kənarda kiçik və orta bizneslər üçün."
+    "ctaBody": "CSV yükləyin və ya bir neçə rəyi yapışdırın və SentrioPulse-in onlara necə bal verdiyini görün. Azərbaycanda və ondan kənarda kiçik və orta bizneslər üçün."
   },
   "cafes": {
     "menuLabel": "Kafelər və restoranlar üçün",
     "short": "Kafelər və restoranlar",
     "headline": "Hansı masanın narazı çıxdığını bilin",
-    "intro": "Kafe təkrar ziyarətlər hesabına yaşayır, ona görə gecikən sifariş və ya soyuq flat white bir satışdan çox itki deməkdir. Bu rəylərin çoxu yalnız günlər sonra gördüyünüz rəylərdə və mesajlarda gəlir. BrandPulse onları bir araya toplayır və bu gün əslində nəyə cavab vermək lazım olduğunu göstərir.",
+    "intro": "Kafe təkrar ziyarətlər hesabına yaşayır, ona görə gecikən sifariş və ya soyuq flat white bir satışdan çox itki deməkdir. Bu rəylərin çoxu yalnız günlər sonra gördüyünüz rəylərdə və mesajlarda gəlir. SentrioPulse onları bir araya toplayır və bu gün əslində nəyə cavab vermək lazım olduğunu göstərir.",
     "topics": {
       "service": "Xidmət",
       "productQuality": "Məhsulun keyfiyyəti",
@@ -50,7 +50,7 @@
     "menuLabel": "Onlayn mağazalar üçün",
     "short": "Onlayn mağazalar",
     "headline": "Sifariş problemlərini geri qaytarmaya çevrilməzdən əvvəl tutun",
-    "intro": "Onlayn mağaza üçün zədələnmiş bağlama və ya dayanmış geri qaytarma eyni zamanda həm itirilmiş müştəri, həm də açıq rəy deməkdir. BrandPulse müştərilərin dediklərini toplayır və təkrarlanan problemləri qruplaşdırır ki, təsadüfən gördüyünüz bir şikayəti deyil, prosesin özünü düzəldə biləsiniz.",
+    "intro": "Onlayn mağaza üçün zədələnmiş bağlama və ya dayanmış geri qaytarma eyni zamanda həm itirilmiş müştəri, həm də açıq rəy deməkdir. SentrioPulse müştərilərin dediklərini toplayır və təkrarlanan problemləri qruplaşdırır ki, təsadüfən gördüyünüz bir şikayəti deyil, prosesin özünü düzəldə biləsiniz.",
     "topics": {
       "returns": "Geri qaytarma",
       "support": "Dəstək",
@@ -82,7 +82,7 @@
     "menuLabel": "Çatdırılma və logistika üçün",
     "short": "Çatdırılma və logistika",
     "headline": "Şikayət yaradan marşrutları görün",
-    "intro": "Çatdırılma problemləri səs-küylüdür: yağışda qalan bağlamalar, çatdırıldı işarələnən, amma heç vaxt çatmayan sifarişlər. Onlar həm də təkrarlanır — BrandPulse məhz bunu yaxşı görür: eyni kuryer, eyni zona, eyni ifadə, vahid hadisədə birləşir.",
+    "intro": "Çatdırılma problemləri səs-küylüdür: yağışda qalan bağlamalar, çatdırıldı işarələnən, amma heç vaxt çatmayan sifarişlər. Onlar həm də təkrarlanır — SentrioPulse məhz bunu yaxşı görür: eyni kuryer, eyni zona, eyni ifadə, vahid hadisədə birləşir.",
     "topics": {
       "lostParcel": "İtirilmiş bağlama",
       "courier": "Kuryer",
@@ -112,7 +112,7 @@
     "menuLabel": "Klinikalar və gözəllik salonları üçün",
     "short": "Klinikalar və gözəllik salonları",
     "headline": "Sakit narazılığı növbəti görüşə çevirin",
-    "intro": "Gecikən görüş və ya aydın olmayan hesab nadir hallarda rəsmi şikayətə çevrilir — üç həftə sonra bir rəydə, ya da heç yerdə görünür. BrandPulse bu siqnalları hələ müştəri ilə əlaqə saxlayıb onu geri qazanmaq mümkün olarkən üzə çıxarır.",
+    "intro": "Gecikən görüş və ya aydın olmayan hesab nadir hallarda rəsmi şikayətə çevrilir — üç həftə sonra bir rəydə, ya da heç yerdə görünür. SentrioPulse bu siqnalları hələ müştəri ilə əlaqə saxlayıb onu geri qazanmaq mümkün olarkən üzə çıxarır.",
     "topics": {
       "reception": "Qəbul",
       "billing": "Hesablaşma",
@@ -144,7 +144,7 @@
     "menuLabel": "Otellər və turizm üçün",
     "short": "Otellər və turizm",
     "headline": "Rəy mövsümünüzü təyin etməzdən əvvəl cavab verin",
-    "intro": "Otel üçün bir pis rəy iyirmi yaxşı rəydən ağır ola bilər. BrandPulse qonaqlarınızın həqiqətən istifadə etdiyi rəy saytlarını və mesajları onların öz dilində oxuyur və reytinqinizi səssizcə formalaşdıran təkrar mövzuları — otaqlar, səhər yeməyi, transfer — göstərir.",
+    "intro": "Otel üçün bir pis rəy iyirmi yaxşı rəydən ağır ola bilər. SentrioPulse qonaqlarınızın həqiqətən istifadə etdiyi rəy saytlarını və mesajları onların öz dilində oxuyur və reytinqinizi səssizcə formalaşdıran təkrar mövzuları — otaqlar, səhər yeməyi, transfer — göstərir.",
     "topics": {
       "roomCondition": "Otağın vəziyyəti",
       "expectationMismatch": "Gözlənti uyğunsuzluğu",
@@ -176,7 +176,7 @@
     "menuLabel": "Kiçik agentliklər üçün",
     "short": "Kiçik agentliklər",
     "headline": "Müştərilərinizin reputasiyasını siz yatarkən qoruyun",
-    "intro": "Agentliklər müştəriləri barədə şikayətlərə görə günahlandırılır və çox vaxt bu barədə ilk olaraq müştərinin özündən eşidirlər. BrandPulse sizə həmin mənzərəni bir neçə layihə üzrə əvvəlcədən verir ki, xəbəri alan yox, verən tərəf olasınız.",
+    "intro": "Agentliklər müştəriləri barədə şikayətlərə görə günahlandırılır və çox vaxt bu barədə ilk olaraq müştərinin özündən eşidirlər. SentrioPulse sizə həmin mənzərəni bir neçə layihə üzrə əvvəlcədən verir ki, xəbəri alan yox, verən tərəf olasınız.",
     "topics": {
       "responsiveness": "Cavabdehlik",
       "reporting": "Hesabatlar",

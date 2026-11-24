@@ -6,21 +6,21 @@
     "signUpFree": "Sign up free",
     "seeHowItWorks": "See how it works",
     "complaintsTitle": "What your customers complain about",
-    "complaintsSubtitle": "Realistic examples in the three languages BrandPulse reads, each with the sentiment and topic it would be tagged with.",
-    "helpTitle": "How BrandPulse helps",
+    "complaintsSubtitle": "Realistic examples in the three languages SentrioPulse reads, each with the sentiment and topic it would be tagged with.",
+    "helpTitle": "How SentrioPulse helps",
     "alertTitle": "The alert you would receive",
     "alertEyebrow": "Incident alert",
     "prioritySuffix": "{{priority}} priority",
     "draftLabel": "Suggested reply draft",
     "draftNote": "A draft to review and edit — never sent automatically.",
     "ctaTitle": "Start with your own mentions",
-    "ctaBody": "Upload a CSV or paste a few reviews and see how BrandPulse scores them. Built for small and medium businesses in Azerbaijan and beyond."
+    "ctaBody": "Upload a CSV or paste a few reviews and see how SentrioPulse scores them. Built for small and medium businesses in Azerbaijan and beyond."
   },
   "cafes": {
     "menuLabel": "For Cafes & Restaurants",
     "short": "Cafes & Restaurants",
     "headline": "Know which table walked out unhappy",
-    "intro": "A cafe lives on repeat visits, so a slow order or a cold flat white costs more than one sale. Most of that feedback arrives in reviews and messages you only see days later. BrandPulse pulls it together and tells you what actually needs a reply today.",
+    "intro": "A cafe lives on repeat visits, so a slow order or a cold flat white costs more than one sale. Most of that feedback arrives in reviews and messages you only see days later. SentrioPulse pulls it together and tells you what actually needs a reply today.",
     "topics": {
       "service": "Service",
       "productQuality": "Product quality",
@@ -50,7 +50,7 @@
     "menuLabel": "For Online Shops",
     "short": "Online Shops",
     "headline": "Catch the order problems before they turn into refunds",
-    "intro": "For an online shop, a damaged parcel or a stalled return is a lost customer and a public review at the same time. BrandPulse collects what shoppers say and groups repeated issues so you can fix the process, not just the one complaint you happened to see.",
+    "intro": "For an online shop, a damaged parcel or a stalled return is a lost customer and a public review at the same time. SentrioPulse collects what shoppers say and groups repeated issues so you can fix the process, not just the one complaint you happened to see.",
     "topics": {
       "returns": "Returns",
       "support": "Support",
@@ -82,7 +82,7 @@
     "menuLabel": "For Delivery & Logistics",
     "short": "Delivery & Logistics",
     "headline": "See the routes that generate the complaints",
-    "intro": "Delivery problems are loud: parcels left in the rain, orders marked delivered that never arrive. They are also repetitive, which is exactly what BrandPulse is good at spotting — the same courier, the same zone, the same wording, grouped into one thread.",
+    "intro": "Delivery problems are loud: parcels left in the rain, orders marked delivered that never arrive. They are also repetitive, which is exactly what SentrioPulse is good at spotting — the same courier, the same zone, the same wording, grouped into one thread.",
     "topics": {
       "lostParcel": "Lost parcel",
       "courier": "Courier",
@@ -112,7 +112,7 @@
     "menuLabel": "For Clinics & Beauty Salons",
     "short": "Clinics & Beauty Salons",
     "headline": "Turn quiet dissatisfaction into a booked follow-up",
-    "intro": "A late appointment or an unclear bill rarely ends up in a formal complaint — it ends up in a review three weeks later, or nowhere at all. BrandPulse surfaces those signals while there is still time to reach out and win the client back.",
+    "intro": "A late appointment or an unclear bill rarely ends up in a formal complaint — it ends up in a review three weeks later, or nowhere at all. SentrioPulse surfaces those signals while there is still time to reach out and win the client back.",
     "topics": {
       "reception": "Reception",
       "billing": "Billing",
@@ -144,7 +144,7 @@
     "menuLabel": "For Hotels & Tourism",
     "short": "Hotels & Tourism",
     "headline": "Answer the review before it defines your season",
-    "intro": "For a hotel, one bad review can outweigh twenty good ones. BrandPulse reads the review sites and messages your guests actually use, in their own language, and points out the recurring themes — rooms, breakfast, transfers — that quietly shape your rating.",
+    "intro": "For a hotel, one bad review can outweigh twenty good ones. SentrioPulse reads the review sites and messages your guests actually use, in their own language, and points out the recurring themes — rooms, breakfast, transfers — that quietly shape your rating.",
     "topics": {
       "roomCondition": "Room condition",
       "expectationMismatch": "Expectation mismatch",
@@ -176,7 +176,7 @@
     "menuLabel": "For Small Agencies",
     "short": "Small Agencies",
     "headline": "Protect your clients' reputation while you sleep",
-    "intro": "Agencies get blamed for complaints about their clients, and often hear about them from the client first. BrandPulse gives you the same picture in advance, across several projects, so you can send the heads-up instead of receiving it.",
+    "intro": "Agencies get blamed for complaints about their clients, and often hear about them from the client first. SentrioPulse gives you the same picture in advance, across several projects, so you can send the heads-up instead of receiving it.",
     "topics": {
       "responsiveness": "Responsiveness",
       "reporting": "Reporting",

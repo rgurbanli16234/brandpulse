@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..db import get_db
+from ..errors import api_error
 from ..models import Keyword, User
 from ..schemas.keyword import KeywordIn, KeywordOut
 from .deps import get_current_user
@@ -39,6 +41,20 @@ def create_keyword(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Keyword:
+    limit = get_settings().max_keywords
+    count = int(
+        db.scalar(
+            select(func.count()).select_from(Keyword).where(Keyword.business_id == user.business_id)
+        )
+        or 0
+    )
+    if count >= limit:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "keyword_limit_reached",
+            f"This business has reached the {limit} keyword limit.",
+        )
+
     keyword = Keyword(business_id=user.business_id, term=payload.term.strip(), type=payload.type)
     db.add(keyword)
     db.commit()

@@ -1,29 +1,92 @@
-# Render blueprint — one free Docker web service that serves the API (under /api/v1)
-# and the built SPA (at /) from a single container.
+# Render blueprint — ONE Docker web service serving the API (under /api/v1) and the
+# built SPA (at /) from a single container. This file is configured for the FREE plan.
 #
 # Deploy: https://dashboard.render.com -> New -> Blueprint -> pick this repo.
 # Render reads this file, builds Dockerfile.render and injects PORT at runtime.
+#
+# PERSISTENCE: the database is an external PostgreSQL (Neon.tech), so accounts and
+# data survive restarts, redeploys and idle spin-downs — even on the FREE plan, which
+# has NO persistent disk. Set DATABASE_URL to your Neon connection string in the
+# Render dashboard (it is `sync: false`, so credentials never live in this repo).
 services:
   - type: web
     name: brand-complaint-radar
     runtime: docker
     dockerfilePath: ./Dockerfile.render
+    # Free instance: 512 MB RAM. It sleeps after ~15 min idle, so the first request
+    # takes 30-60 s to wake. Enough for ~20 users with the zero-download rule analyzer.
     plan: free
+    # Exactly one instance: the in-process scheduler assumes a single scheduler.
+    numInstances: 1
     region: frankfurt
     healthCheckPath: /health
+    # The blueprint is the source of truth; changes here are applied on the next sync.
     autoDeploy: true
+
     envVars:
-      # Refuse to boot with the development JWT signing key.
+      # --- non-secret, safe to keep in the repo ---
       - key: ENVIRONMENT
         value: production
+      # 512 MB instance: the neural model does not fit, so use the rule analyzer.
+      - key: ANALYZER
+        value: rules
+      # No legacy demo business; the configured owner account (SEED_ACCOUNT_*) is still
+      # created on boot.
+      - key: AUTO_SEED
+        value: "false"
+      # Hard cap on registered accounts for this small launch.
+      - key: MAX_USERS
+        value: "20"
+      # One instance, one worker -> exactly one scheduler.
+      - key: ENABLE_SCHEDULER
+        value: "true"
+      # Public site URL, used to build password-reset email links.
+      - key: PUBLIC_BASE_URL
+        value: https://sentriopulse.com
+
+      # --- secrets / per-deployment values: enter these in the dashboard ---
+      # PostgreSQL connection string from Neon.tech, e.g.:
+      #   postgresql://USER:PASSWORD@ep-xxx-xxx.REGION.aws.neon.tech/DBNAME?sslmode=require
+      # `sync: false` keeps the credentials out of this repo: type the value in the
+      # Render dashboard (Environment tab). Both `postgres://` and `postgresql://` are
+      # accepted and normalised to the psycopg driver automatically.
+      - key: DATABASE_URL
+        sync: false
       # Render generates a long random value; never the dev default.
       - key: JWT_SECRET
         generateValue: true
-      # 512 MB free instance: the neural model does not fit, so use the rule analyzer.
-      - key: ANALYZER
-        value: rules
-      # The free plan has no persistent disk -> re-seed the demo dashboard on boot.
-      - key: AUTO_SEED
-        value: "true"
-      - key: ENABLE_SCHEDULER
-        value: "true"
+      # Shared invite code required to register. Leave blank for open registration.
+      - key: INVITE_CODE
+        sync: false
+      # Demo/owner account re-created on every boot. It does NOT count toward MAX_USERS.
+      # Enter the email in the dashboard and the password as a secret value.
+      - key: SEED_ACCOUNT_EMAIL
+        sync: false
+      - key: SEED_ACCOUNT_PASSWORD
+        sync: false
+      # Optional SMTP configuration for password-reset / alert emails.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+# ===========================================================================
+# PAID VARIANT — leave commented out unless you intend to pay.
+#
+# WARNING: pushing the paid variant changes the bill. Re-syncing this file with the
+# block below enabled switches the service to the paid "starter" plan (billed hourly,
+# always-on, no idle sleep). Add a card in the Render dashboard first.
+#
+# The database stays on Neon PostgreSQL either way — the paid plan only removes the
+# 30-60 s cold start; it is NOT needed for persistence. To switch, set the plan above:
+#
+#    plan: starter
+#
+# Nothing else changes: DATABASE_URL and every other env var stay exactly as they are.
+# ===========================================================================

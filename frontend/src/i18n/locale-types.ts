@@ -13,6 +13,7 @@ import type enBlog from "@/locales/en/blog.json";
 import type enCommon from "@/locales/en/common.json";
 import type enErrors from "@/locales/en/errors.json";
 import type enLanding from "@/locales/en/landing.json";
+import type enLegal from "@/locales/en/legal.json";
 import type enNav from "@/locales/en/nav.json";
 import type enPricing from "@/locales/en/pricing.json";
 
@@ -26,4 +27,5 @@ export type AppResources = {
   auth: typeof enAuth;
   app: typeof enApp;
   errors: typeof enErrors;
+  legal: typeof enLegal;
 };

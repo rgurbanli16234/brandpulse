@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..connectors import PULL_TYPES
 from ..db import get_db
+from ..errors import api_error
 from ..models import Keyword, Source, User
 from ..schemas.source import SourceIn, SourceOut, SourceUpdate
 from ..services.ingest import sync_source
@@ -40,6 +42,20 @@ def create_source(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Source:
+    limit = get_settings().max_sources
+    count = int(
+        db.scalar(
+            select(func.count()).select_from(Source).where(Source.business_id == user.business_id)
+        )
+        or 0
+    )
+    if count >= limit:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "source_limit_reached",
+            f"This business has reached the {limit} source limit.",
+        )
+
     source = Source(
         business_id=user.business_id,
         type=payload.type,

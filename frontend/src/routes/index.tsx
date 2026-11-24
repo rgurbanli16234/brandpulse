@@ -41,11 +41,11 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BrandPulse — Brand Sentiment & Complaint Monitoring" },
+      { title: "SentrioPulse — Brand Sentiment & Complaint Monitoring" },
       {
         name: "description",
         content:
-          "BrandPulse separates urgent complaints from everyday chatter, groups related problems into incident threads, and tells you what needs attention now.",
+          "SentrioPulse separates urgent complaints from everyday chatter, groups related problems into incident threads, and tells you what needs attention now.",
       },
     ],
   }),
@@ -283,7 +283,7 @@ function LandingPage() {
                         <div className="flex h-6 w-6 items-center justify-center rounded bg-primary">
                           <Activity className="h-3 w-3 text-primary-foreground" />
                         </div>
-                        <span className="text-sm font-bold text-sidebar-foreground">BrandPulse</span>
+                        <span className="text-sm font-bold text-sidebar-foreground">SentrioPulse</span>
                       </div>
                     </div>
 

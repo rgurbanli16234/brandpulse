@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export const Route = createFileRoute("/onboarding")({
-  head: () => ({ meta: [{ title: "Set up — BrandPulse" }] }),
+  head: () => ({ meta: [{ title: "Set up — SentrioPulse" }] }),
   component: OnboardingPage,
 });
 
@@ -86,7 +86,7 @@ function OnboardingPage() {
         <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <Activity className="h-4 w-4" />
         </span>
-        <span className="text-[15px] font-bold tracking-tight">BrandPulse</span>
+        <span className="text-[15px] font-bold tracking-tight">SentrioPulse</span>
         <div className="ml-auto">
           <LanguageSwitcher />
         </div>

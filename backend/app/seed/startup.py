@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..models import Business, Keyword, User
 from ..security import hash_password
 from ..services.pipeline import add_mention, run_pipeline
@@ -52,6 +53,21 @@ def seed_demo_if_empty(db: Session) -> bool:
             return False
 
 
+def _populate_business(db: Session, business_id: int, *, label: str) -> None:
+    """Add the demo keywords + mentions and run the pipeline for one business."""
+    for term, kind in DEMO_KEYWORDS:
+        db.add(Keyword(business_id=business_id, term=term, type=kind))
+    db.flush()
+
+    created = 0
+    for row in generate_mentions():
+        if add_mention(db, business_id, **row) is not None:
+            created += 1
+
+    pipeline = run_pipeline(db, business_id)
+    logger.info("Seeded demo data for %s: %s mention(s), pipeline=%s", label, created, pipeline)
+
+
 def _seed_demo_unlocked(db: Session) -> bool:
     if db.scalar(select(func.count()).select_from(Business)):
         return False
@@ -67,15 +83,50 @@ def _seed_demo_unlocked(db: Session) -> bool:
             password_hash=hash_password(DEMO_PASSWORD),
         )
     )
-    for term, kind in DEMO_KEYWORDS:
-        db.add(Keyword(business_id=business.id, term=term, type=kind))
     db.flush()
 
-    created = 0
-    for row in generate_mentions():
-        if add_mention(db, business.id, **row) is not None:
-            created += 1
-
-    pipeline = run_pipeline(db, business.id)
-    logger.info("Seeded demo data: %s mention(s), pipeline=%s", created, pipeline)
+    _populate_business(db, business.id, label=DEMO_BUSINESS)
     return True
+
+
+def seed_account_if_configured(db: Session) -> bool:
+    """Create the optional owner/demo account when SEED_ACCOUNT_* is set.
+
+    The account is idempotent, owns its own business and is deliberately excluded
+    from the MAX_USERS cap (see ``_count_capped_users``) so it never uses up a seat.
+    On first creation the demo mentions + pipeline are loaded for it, so an
+    ephemeral (disk-less) deployment still has a populated dashboard after a boot.
+    Returns True when it created (or found) the account.
+    """
+    settings = get_settings()
+    email = (settings.seed_account_email or "").strip().lower()
+    password = settings.seed_account_password or ""
+    if not email or not password:
+        return False
+
+    with _SEED_LOCK:
+        try:
+            existing = db.scalar(select(User).where(func.lower(User.email) == email))
+            if existing is not None:
+                return True
+            business = Business(name=f"{settings.app_name} Demo", plan="free")
+            db.add(business)
+            db.flush()
+            db.add(
+                User(
+                    business_id=business.id,
+                    email=email,
+                    password_hash=hash_password(password),
+                )
+            )
+            db.flush()
+            # Load demo data so the very first login has a populated dashboard.
+            _populate_business(db, business.id, label=email)
+            db.commit()
+            # Never log the password, only the (already public-to-the-owner) email.
+            logger.info("Seeded the configured owner account: %s", email)
+            return True
+        except IntegrityError:
+            db.rollback()
+            logger.info("The configured owner account was seeded concurrently; skipping.")
+            return True

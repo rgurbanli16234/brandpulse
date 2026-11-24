@@ -17,14 +17,14 @@ export const Route = createFileRoute("/blog/$slug")({
       meta: [
         {
           title: post
-            ? `${enBlog.items[post.slug].title} — BrandPulse Blog`
-            : "Article not found — BrandPulse",
+            ? `${enBlog.items[post.slug].title} — SentrioPulse Blog`
+            : "Article not found — SentrioPulse",
         },
         {
           name: "description",
           content: post
             ? enBlog.items[post.slug].summary
-            : "This BrandPulse blog article could not be found.",
+            : "This SentrioPulse blog article could not be found.",
         },
       ],
     };

@@ -1,68 +1,68 @@
 {
   "meta": {
     "landing": {
-      "title": "BrandPulse — Brend əhval-ruhiyyəsi və şikayət monitorinqi",
-      "description": "BrandPulse təcili şikayətləri gündəlik söhbətlərdən ayırır, oxşar problemləri hadisə qruplarına birləşdirir və indi nəyə diqqət yetirmək lazım olduğunu göstərir."
+      "title": "SentrioPulse — Brend əhval-ruhiyyəsi və şikayət monitorinqi",
+      "description": "SentrioPulse təcili şikayətləri gündəlik söhbətlərdən ayırır, oxşar problemləri hadisə qruplarına birləşdirir və indi nəyə diqqət yetirmək lazım olduğunu göstərir."
     },
     "pricing": {
-      "title": "Qiymətlər — BrandPulse",
-      "description": "Kiçik və orta bizneslər üçün BrandPulse tarifləri: pulsuz demo, Pro, Business və Enterprise. Hər funksiyanın hazır və ya \"tezliklə\" olduğu açıq şəkildə göstərilib."
+      "title": "Qiymətlər — SentrioPulse",
+      "description": "Kiçik və orta bizneslər üçün SentrioPulse tarifləri: pulsuz demo, Pro, Business və Enterprise. Hər funksiyanın hazır və ya \"tezliklə\" olduğu açıq şəkildə göstərilib."
     },
     "blog": {
-      "title": "Bloq — BrandPulse",
+      "title": "Bloq — SentrioPulse",
       "description": "Kiçik bizneslər üçün şikayət monitorinqi haqqında qısa və praktik yazılar: gizli qalan şikayətlər, viral olan şikayət və əsəbi rəylərə cavab."
     },
     "blogPost": {
-      "title": "{{title}} — BrandPulse bloqu",
+      "title": "{{title}} — SentrioPulse bloqu",
       "description": "{{summary}}"
     },
     "blogMissing": {
-      "title": "Məqalə tapılmadı — BrandPulse",
-      "description": "Bu BrandPulse bloq məqaləsi tapılmadı."
+      "title": "Məqalə tapılmadı — SentrioPulse",
+      "description": "Bu SentrioPulse bloq məqaləsi tapılmadı."
     },
     "audience": {
-      "title": "{{label}} — BrandPulse",
+      "title": "{{label}} — SentrioPulse",
       "description": "{{intro}}"
     },
     "audienceMissing": {
-      "title": "Tapılmadı — BrandPulse",
-      "description": "BrandPulse-in bu istifadə ssenarisi səhifəsi tapılmadı."
+      "title": "Tapılmadı — SentrioPulse",
+      "description": "SentrioPulse-in bu istifadə ssenarisi səhifəsi tapılmadı."
     },
     "login": {
-      "title": "Daxil ol — BrandPulse",
-      "description": "BrandPulse hesabınıza daxil olun və ya qeydiyyatdan keçərək qeydləri və şikayətləri izləməyə başlayın."
+      "title": "Daxil ol — SentrioPulse",
+      "description": "SentrioPulse hesabınıza daxil olun və ya qeydiyyatdan keçərək qeydləri və şikayətləri izləməyə başlayın."
     },
     "onboarding": {
-      "title": "Quraşdırma — BrandPulse",
-      "description": "BrandPulse iş məkanınızı bir neçə qısa addımda qurun."
+      "title": "Quraşdırma — SentrioPulse",
+      "description": "SentrioPulse iş məkanınızı bir neçə qısa addımda qurun."
     },
     "dashboard": {
-      "title": "İdarə paneli — BrandPulse",
-      "description": "BrandPulse idarə paneliniz: qeydlər, şikayətlər, əhval-ruhiyyə və açıq hadisələr."
+      "title": "İdarə paneli — SentrioPulse",
+      "description": "SentrioPulse idarə paneliniz: qeydlər, şikayətlər, əhval-ruhiyyə və açıq hadisələr."
     },
     "mentions": {
-      "title": "Qeydlər — BrandPulse",
-      "description": "BrandPulse-in topladığı bütün qeydlər: əhval-ruhiyyə, mövzu və prioritet ilə birlikdə."
+      "title": "Qeydlər — SentrioPulse",
+      "description": "SentrioPulse-in topladığı bütün qeydlər: əhval-ruhiyyə, mövzu və prioritet ilə birlikdə."
     },
     "threads": {
-      "title": "Hadisə qrupları — BrandPulse",
+      "title": "Hadisə qrupları — SentrioPulse",
       "description": "Oxşar şikayətlər hadisə qruplarına birləşdirilir ki, tam mənzərəni görəsiniz."
     },
     "threadDetail": {
-      "title": "Hadisə qrupu — BrandPulse",
+      "title": "Hadisə qrupu — SentrioPulse",
       "description": "İçindəki bütün qeydlərlə birlikdə bir hadisə qrupu."
     },
     "alerts": {
-      "title": "Xəbərdarlıqlar — BrandPulse",
+      "title": "Xəbərdarlıqlar — SentrioPulse",
       "description": "Yüksək və kritik hadisələr üçün yaradılan xəbərdarlıqlar."
     },
     "playground": {
-      "title": "Analiz meydançası — BrandPulse",
-      "description": "Hər hansı mətni BrandPulse-in necə oxuduğunu yoxlayın."
+      "title": "Analiz meydançası — SentrioPulse",
+      "description": "Hər hansı mətni SentrioPulse-in necə oxuduğunu yoxlayın."
     },
     "settings": {
-      "title": "Tənzimləmələr — BrandPulse",
-      "description": "BrandPulse iş məkanınız üçün açar sözlər, mənbələr və hesab tənzimləmələri."
+      "title": "Tənzimləmələr — SentrioPulse",
+      "description": "SentrioPulse iş məkanınız üçün açar sözlər, mənbələr və hesab tənzimləmələri."
     }
   },
   "actions": {

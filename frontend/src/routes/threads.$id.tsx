@@ -41,14 +41,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/threads/$id")({
-  head: () => ({ meta: [{ title: "Incident Thread — BrandPulse" }] }),
+  head: () => ({ meta: [{ title: "Incident Thread — SentrioPulse" }] }),
   component: ThreadDetailPage,
 });
 
 const STATUS_CLASSES: Record<ThreadStatus, string> = {
-  open: "border-risk-high/40 bg-risk-high/15 text-risk-high",
-  investigating: "border-primary/40 bg-primary/15 text-primary",
-  resolved: "border-risk-low/40 bg-risk-low/15 text-risk-low",
+  open: "border-red-100 bg-red-50 text-red-600 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-400",
+  investigating:
+    "border-blue-100 bg-blue-50 text-blue-600 dark:border-blue-900/30 dark:bg-blue-900/20 dark:text-blue-400",
+  resolved:
+    "border-emerald-100 bg-emerald-50 text-emerald-600 dark:border-emerald-900/30 dark:bg-emerald-900/20 dark:text-emerald-400",
 };
 
 const FACTOR_ROWS = [
@@ -71,7 +73,7 @@ function StatusBadge({ status }: { status: ThreadStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
         STATUS_CLASSES[status],
       )}
     >
@@ -85,13 +87,13 @@ function SentimentChip({ label }: { label: SentimentLabel | null }) {
 
   if (!label) {
     return (
-      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+      <span className="rounded-lg bg-muted px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground/50">
         {t("labels.unscored")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-foreground">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground shadow-sm dark:bg-zinc-800">
       <span
         className="h-1.5 w-1.5 rounded-full"
         style={{ backgroundColor: SENTIMENT_COLORS[label] }}
@@ -103,9 +105,11 @@ function SentimentChip({ label }: { label: SentimentLabel | null }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="text-numeric mt-1 text-sm font-semibold text-foreground">{value}</p>
+    <div className="rounded-2xl bg-muted/20 p-4 border border-border/20">
+      <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-muted-foreground/40">
+        {label}
+      </p>
+      <p className="text-numeric mt-1.5 text-base font-bold text-foreground leading-none">{value}</p>
     </div>
   );
 }
@@ -118,19 +122,19 @@ function formatInput(value: number | undefined): string {
 function DetailSkeleton() {
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="gap-3">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-6 w-2/3" />
+      <Card className="rounded-3xl border-none shadow-panel">
+        <CardHeader className="gap-3 p-6">
+          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-8 w-2/3 rounded-lg" />
         </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
-            <Skeleton key={index} className="h-10 w-full" />
+            <Skeleton key={index} className="h-20 w-full rounded-2xl" />
           ))}
         </CardContent>
       </Card>
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-56 w-full" />
+      <Skeleton className="h-60 w-full rounded-3xl" />
+      <Skeleton className="h-80 w-full rounded-3xl" />
     </div>
   );
 }
@@ -149,27 +153,29 @@ function MentionRow({ mention }: { mention: Mention }) {
   };
 
   return (
-    <div className="rounded-lg border border-border bg-background/40 p-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">
+    <div className="rounded-[1.5rem] border border-border/40 bg-background/40 p-5 transition-all hover:bg-background/60 hover:shadow-panel group">
+      <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-wider">
+        <span className="text-foreground/70">
           {mention.author ?? t("common:labels.unknownAuthor")}
         </span>
-        <span>·</span>
+        <span className="h-1 w-1 rounded-full bg-primary/20" />
         <span>{sourceLabel(mention.source)}</span>
-        <span>·</span>
+        <span className="h-1 w-1 rounded-full bg-primary/20" />
         <span>{relativeTime(mention.created_at)}</span>
         <SentimentChip label={mention.sentiment_label} />
-        <span className="rounded bg-muted px-1.5 py-0.5 uppercase">
+        <span className="rounded-lg bg-muted/50 px-2 py-0.5">
           {languageLabel(mention.language)}
         </span>
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{mention.text}</p>
+      <p className="mt-3 whitespace-pre-wrap text-[13px] font-medium leading-relaxed text-foreground/80">
+        {mention.text}
+      </p>
       {mention.url ? (
         <a
           href={mention.url}
           target="_blank"
           rel="noreferrer"
-          className="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-primary transition-all hover:translate-x-0.5"
         >
           <ExternalLink className="h-3 w-3" /> {t("app:thread.viewSource")}
         </a>
@@ -253,45 +259,52 @@ function ThreadDetailPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-8 pb-10">
         <Link
           to="/threads"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="group inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> {t("app:thread.backToAll")}
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted/50 group-hover:bg-muted">
+            <ArrowLeft className="h-4 w-4" />
+          </div>
+          {t("app:thread.backToAll")}
         </Link>
 
         {!validId ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="rounded-3xl border-none shadow-panel">
             <AlertTitle>{t("app:thread.invalidTitle")}</AlertTitle>
             <AlertDescription>{t("app:thread.invalidBody")}</AlertDescription>
           </Alert>
         ) : query.isLoading ? (
           <DetailSkeleton />
         ) : query.isError ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="rounded-3xl border-none shadow-panel">
             <AlertTitle>{t("app:thread.loadErrorTitle")}</AlertTitle>
             <AlertDescription>
               {query.error instanceof Error ? query.error.message : t("app:thread.fallback")}
             </AlertDescription>
           </Alert>
         ) : !detail ? (
-          <Alert>
+          <Alert className="rounded-3xl border-none shadow-panel">
             <AlertTitle>{t("app:thread.notFoundTitle")}</AlertTitle>
             <AlertDescription>{t("app:thread.notFoundBody")}</AlertDescription>
           </Alert>
         ) : (
           <>
-            <Card>
-              <CardHeader className="gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <PriorityBadge tier={detail.priority_tier} />
+            <Card className="rounded-[2.5rem] border-none shadow-panel overflow-hidden bg-card/50 backdrop-blur-sm">
+              <CardHeader className="gap-4 p-8">
+                <div className="flex flex-wrap items-center gap-3">
+                  <PriorityBadge tier={detail.priority_tier} className="shadow-none border-none bg-muted/50 text-muted-foreground/70" />
                   <StatusBadge status={detail.status} />
-                  <span className="text-xs text-muted-foreground">{topicLabel(detail.topic)}</span>
+                  <span className="rounded-lg bg-muted/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/40">
+                    {topicLabel(detail.topic)}
+                  </span>
                 </div>
-                <CardTitle className="text-xl">{detail.title}</CardTitle>
+                <CardTitle className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  {detail.title}
+                </CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <CardContent className="grid grid-cols-2 gap-4 p-8 pt-0 sm:grid-cols-4">
                 <Stat
                   label={t("app:thread.stats.mentions")}
                   value={formatNumber(detail.mention_count)}
@@ -311,120 +324,151 @@ function ThreadDetailPage() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("app:thread.breakdown.title")}</CardTitle>
-                <CardDescription>
-                  {breakdown
-                    ? t("app:thread.breakdown.formula", {
-                        score: formatDecimal(breakdown.score, 3),
-                        tier: priorityLabel(breakdown.tier),
-                      })
-                    : t("app:thread.breakdown.unavailable")}
-                </CardDescription>
-              </CardHeader>
-              {breakdown ? (
-                <CardContent className="space-y-4">
-                  {FACTOR_ROWS.map((row) => {
-                    const factor = breakdown.factors[row.key];
-                    const weight = breakdown.weights[row.key] ?? row.weight;
-                    return (
-                      <div key={row.key} className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-foreground">
-                            {t(row.labelKey)}{" "}
-                            <span className="text-muted-foreground">
-                              {t("app:thread.breakdown.weight", {
-                                weight: formatDecimal(weight, 1),
-                              })}
-                            </span>
-                          </span>
-                          <span className="text-numeric text-muted-foreground">
-                            {formatNumber(Math.round(factor * 100))}%
-                          </span>
+            <div className="grid gap-8 lg:grid-cols-2">
+              <Card className="rounded-[2.5rem] border-none shadow-panel bg-card/50 backdrop-blur-sm">
+                <CardHeader className="p-8 pb-4">
+                  <CardTitle className="text-lg font-bold">{t("app:thread.breakdown.title")}</CardTitle>
+                  <CardDescription className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
+                    {breakdown
+                      ? t("app:thread.breakdown.formula", {
+                          score: formatDecimal(breakdown.score, 3),
+                          tier: priorityLabel(breakdown.tier),
+                        })
+                      : t("app:thread.breakdown.unavailable")}
+                  </CardDescription>
+                </CardHeader>
+                {breakdown ? (
+                  <CardContent className="space-y-6 p-8 pt-4">
+                    <div className="space-y-5">
+                      {FACTOR_ROWS.map((row) => {
+                        const factor = breakdown.factors[row.key];
+                        const weight = breakdown.weights[row.key] ?? row.weight;
+                        return (
+                          <div key={row.key} className="space-y-2">
+                            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+                              <span className="text-muted-foreground/50">
+                                {t(row.labelKey)}{" "}
+                                <span className="opacity-60">
+                                  ({t("app:thread.breakdown.weight", {
+                                    weight: formatDecimal(weight, 1),
+                                  })})
+                                </span>
+                              </span>
+                              <span className="text-numeric text-primary/70">
+                                {formatNumber(Math.round(factor * 100))}%
+                              </span>
+                            </div>
+                            <Progress
+                              value={Math.round(factor * 100)}
+                              className="h-1.5 rounded-full bg-muted/50"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <Separator className="bg-border/20" />
+                    <div className="grid grid-cols-2 gap-4">
+                      {INPUT_ROWS.map((row) => (
+                        <div key={row.key} className="rounded-2xl bg-muted/10 p-3 border border-border/10">
+                          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/30">
+                            {t(row.labelKey)}
+                          </p>
+                          <p className="text-numeric mt-1 text-[13px] font-bold text-foreground/70 leading-none">
+                            {formatInput(breakdown.inputs[row.key])}
+                          </p>
                         </div>
-                        <Progress value={Math.round(factor * 100)} />
-                      </div>
-                    );
-                  })}
-                  <Separator />
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    {INPUT_ROWS.map((row) => (
-                      <Stat
-                        key={row.key}
-                        label={t(row.labelKey)}
-                        value={formatInput(breakdown.inputs[row.key])}
-                      />
-                    ))}
-                  </div>
-                </CardContent>
-              ) : null}
-            </Card>
+                      ))}
+                    </div>
+                  </CardContent>
+                ) : null}
+              </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("app:thread.status.title")}</CardTitle>
-                <CardDescription>{t("app:thread.status.subtitle")}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap items-center gap-3">
-                <Select
-                  value={detail.status}
-                  onValueChange={(value) => statusMutation.mutate(value as ThreadStatus)}
-                  disabled={statusMutation.isPending}
-                >
-                  <SelectTrigger className="w-[190px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="open">{t(`common:${THREAD_STATUS_KEYS.open}`)}</SelectItem>
-                    <SelectItem value="investigating">
-                      {t(`common:${THREAD_STATUS_KEYS.investigating}`)}
-                    </SelectItem>
-                    <SelectItem value="resolved">
-                      {t(`common:${THREAD_STATUS_KEYS.resolved}`)}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <span className="text-xs text-muted-foreground">
-                  {statusMutation.isPending
-                    ? t("app:thread.status.updating")
-                    : t("app:thread.status.applied")}
-                </span>
-              </CardContent>
-            </Card>
+              <div className="space-y-8">
+                <Card className="rounded-[2.5rem] border-none shadow-panel bg-card/50 backdrop-blur-sm">
+                  <CardHeader className="p-8 pb-4">
+                    <CardTitle className="text-lg font-bold">{t("app:thread.status.title")}</CardTitle>
+                    <CardDescription className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
+                      {t("app:thread.status.subtitle")}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap items-center gap-4 p-8 pt-4">
+                    <Select
+                      value={detail.status}
+                      onValueChange={(value) => statusMutation.mutate(value as ThreadStatus)}
+                      disabled={statusMutation.isPending}
+                    >
+                      <SelectTrigger className="h-11 w-[200px] rounded-2xl border-none bg-muted/30 shadow-sm ring-1 ring-black/5">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl ring-1 ring-black/5">
+                        <SelectItem value="open" className="rounded-xl">
+                          {t(`common:${THREAD_STATUS_KEYS.open}`)}
+                        </SelectItem>
+                        <SelectItem value="investigating" className="rounded-xl">
+                          {t(`common:${THREAD_STATUS_KEYS.investigating}`)}
+                        </SelectItem>
+                        <SelectItem value="resolved" className="rounded-xl">
+                          {t(`common:${THREAD_STATUS_KEYS.resolved}`)}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <span className="text-[10px] font-bold text-muted-foreground/30 uppercase tracking-wider">
+                      {statusMutation.isPending
+                        ? t("app:thread.status.updating")
+                        : t("app:thread.status.applied")}
+                    </span>
+                  </CardContent>
+                </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">
+                <Card className="rounded-[2.5rem] border-none shadow-panel bg-card/50 backdrop-blur-sm">
+                  <CardHeader className="p-8 pb-4">
+                    <CardTitle className="text-lg font-bold">{t("app:thread.draft.title")}</CardTitle>
+                    <CardDescription className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
+                      {t("app:thread.draft.subtitle")}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4 p-8 pt-4">
+                    <Textarea
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      className="min-h-[160px] resize-none rounded-2xl border-none bg-muted/20 p-5 font-medium shadow-inner ring-1 ring-black/5 focus-visible:ring-primary/30"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        variant="outline"
+                        className="h-11 gap-2 rounded-2xl border-none bg-white font-bold shadow-panel ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-900"
+                        onClick={handleCopy}
+                      >
+                        <Copy className="h-4 w-4 text-primary/70" /> {t("common:actions.copy")}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            <Card className="rounded-[2.5rem] border-none shadow-panel bg-card/50 backdrop-blur-sm">
+              <CardHeader className="p-8 pb-4">
+                <CardTitle className="text-lg font-bold">
                   {t("app:thread.grouped.title", { count: detail.mentions.length })}
                 </CardTitle>
-                <CardDescription>{t("app:thread.grouped.subtitle")}</CardDescription>
+                <CardDescription className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
+                  {t("app:thread.grouped.subtitle")}
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4 p-8 pt-4">
                 {detail.mentions.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t("app:thread.grouped.empty")}</p>
+                  <div className="flex flex-col items-center gap-3 py-10 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/50">
+                      <ExternalLink className="h-6 w-6 text-muted-foreground/40" />
+                    </div>
+                    <p className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
+                      {t("app:thread.grouped.empty")}
+                    </p>
+                  </div>
                 ) : (
                   detail.mentions.map((mention) => <MentionRow key={mention.id} mention={mention} />)
                 )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("app:thread.draft.title")}</CardTitle>
-                <CardDescription>{t("app:thread.draft.subtitle")}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Textarea
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  className="min-h-[140px]"
-                />
-                <div className="flex justify-end">
-                  <Button variant="outline" className="gap-2" onClick={handleCopy}>
-                    <Copy className="h-4 w-4" /> {t("common:actions.copy")}
-                  </Button>
-                </div>
               </CardContent>
             </Card>
           </>
@@ -433,3 +477,4 @@ function ThreadDetailPage() {
     </AppShell>
   );
 }
+

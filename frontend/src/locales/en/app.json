@@ -196,7 +196,7 @@
       "subtitle": "A local template based on this thread — edit it before posting.",
       "paragraph1_one": "Hi — thanks for flagging this. We've seen one similar complaint about \"{{topic}}\" and we're taking it seriously.",
       "paragraph1_other": "Hi — thanks for flagging this. We've seen {{count}} similar complaints about \"{{topic}}\" and we're taking it seriously.",
-      "paragraph2": "Our team is already investigating this issue. While we work on a fix, please reach out to support@brandpulse.app with your account details and we'll make it right.",
+      "paragraph2": "Our team is already investigating this issue. While we work on a fix, please reach out to support@sentriopulse.com with your account details and we'll make it right.",
       "paragraph3": "We'll post an update here as soon as we have one."
     },
     "viewSource": "View source",
@@ -228,7 +228,7 @@
   },
   "playground": {
     "title": "Analyze Playground",
-    "subtitle": "Paste any comment or message to see how BrandPulse reads it — sentiment, whether it is an actionable complaint, and which topic it belongs to.",
+    "subtitle": "Paste any comment or message to see how SentrioPulse reads it — sentiment, whether it is an actionable complaint, and which topic it belongs to.",
     "card": {
       "title": "Text to analyze",
       "subtitle": "English, Azerbaijani and Russian are supported.",
@@ -249,7 +249,7 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Configure what BrandPulse monitors and how it delivers alerts.",
+    "subtitle": "Configure what SentrioPulse monitors and how it delivers alerts.",
     "business": {
       "title": "Business",
       "subtitle": "Alert delivery uses these values — notifications are sent to the alert email and posted to the webhook URL when one is configured.",
@@ -263,7 +263,7 @@
       "title": "Keywords",
       "subtitle": "Keywords define what the business monitors — every incoming mention is matched against these terms to decide whether it is relevant to your brand.",
       "term": "Term",
-      "placeholder": "e.g. BrandPulse",
+      "placeholder": "e.g. SentrioPulse",
       "type": "Type",
       "add": "Add",
       "empty": "No keywords yet. Add your first term above.",
@@ -278,7 +278,7 @@
     },
     "sources": {
       "title": "Sources",
-      "subtitle": "Sources are where BrandPulse collects mentions from. Enable or disable them without deleting their configuration.",
+      "subtitle": "Sources are where SentrioPulse collects mentions from. Enable or disable them without deleting their configuration.",
       "type": "Type",
       "feedUrls": "Feed URLs",
       "addSource": "Add source",
@@ -322,6 +322,31 @@
       "priorityWeights": "Priority weights",
       "weightsValue": "Severity 0.5 · Reach 0.3 · Velocity 0.2",
       "readOnly": "These are read-only and configured on the server."
+    },
+    "account": {
+      "title": "Account",
+      "subtitle": "Manage your password and your account data.",
+      "password": {
+        "title": "Change password",
+        "subtitle": "Update the password you use to sign in.",
+        "current": "Current password",
+        "new": "New password",
+        "confirm": "Confirm new password",
+        "submit": "Update password",
+        "success": "Password updated",
+        "mismatch": "The two passwords do not match.",
+        "failed": "Could not update your password"
+      },
+      "delete": {
+        "title": "Delete account",
+        "subtitle": "Permanently delete your account and all of its data — mentions, threads, alerts, keywords and sources.",
+        "button": "Delete my account",
+        "confirmTitle": "Delete your account?",
+        "confirmBody": "This permanently removes your account and all collected data. This cannot be undone.",
+        "confirm": "Yes, delete everything",
+        "success": "Your account was deleted",
+        "failed": "Could not delete your account"
+      }
     }
   }
 }

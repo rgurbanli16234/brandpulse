@@ -12,12 +12,15 @@ MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
 # Dev-only convenience pattern; ignored in production unless the operator sets a
 # different CORS_ORIGIN_REGEX explicitly.
 DEV_CORS_ORIGIN_REGEX = r"http://(localhost|127\.0\.0\.1)(:\d+)?"
+# Render mounts the persistent disk here; SQLite must live below this directory so
+# the database survives restarts.
+DEFAULT_DATA_DIR = "/var/data"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="ignore")
 
-    app_name: str = "BrandPulse"
+    app_name: str = "SentrioPulse"
 
     # "development" (default) or "production". In production insecure defaults are
     # rejected at startup instead of silently leaking into a deploy.
@@ -26,10 +29,53 @@ class Settings(BaseSettings):
     # Single database; swap to Postgres by setting DATABASE_URL.
     database_url: str = "sqlite:///./brandpulse.db"
 
+    # Persistent-disk mount point (Render). In production the SQLite file must live
+    # below this directory; the app refuses to start otherwise.
+    data_dir: str = DEFAULT_DATA_DIR
+    enforce_persistent_disk: bool = True
+    # The Render free plan has no persistent disk, so production may deliberately
+    # run on an ephemeral path. When true the "must live under DATA_DIR" guard is
+    # bypassed and a loud startup warning is logged: all data is lost on restart
+    # or redeploy. Keep false for any deployment that stores real customer data.
+    allow_ephemeral_db: bool = False
+
     # Auth
     jwt_secret: str = DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 days
+    min_password_length: int = 8
+    # Public URL used to build password-reset links sent by email.
+    public_base_url: str = "http://localhost:8080"
+
+    # Small-launch caps.
+    max_users: int = 20
+    # Shared invite code required to register. Empty -> open registration (dev only).
+    invite_code: str | None = None
+    # Optional demo/owner account created at startup; never counts toward MAX_USERS.
+    seed_account_email: str | None = None
+    seed_account_password: str | None = None
+
+    # Per-business limits (env configurable, with sane small-launch defaults).
+    limit_mentions_per_business: int = 5000
+    csv_max_bytes: int = 2 * 1024 * 1024  # 2 MB
+    csv_max_rows: int = 2000
+    max_keywords: int = 20
+    max_sources: int = 5
+
+    # Rate limiting for login / register (per IP and per email).
+    auth_rate_limit_attempts: int = 10
+    auth_rate_limit_window_seconds: int = 300  # 5 minutes
+
+    # Password reset tokens.
+    password_reset_expire_minutes: int = 60
+
+    # Backups (SQLite backup API -> <data_dir>/backups, keep the last N).
+    backups_keep: int = 3
+    backup_interval_hours: int = 24
+
+    # Optional admin-only backup download, disabled unless explicitly enabled.
+    admin_emails: str = ""
+    enable_admin_backup_download: bool = False
 
     # CORS (comma-separated origins). Includes the Vite dev server on 8080.
     cors_origins: str = (
@@ -48,8 +94,7 @@ class Settings(BaseSettings):
     # Hosted deployments: serve an already-built SPA from this directory at "/".
     # Unset locally (the Vite dev server serves the frontend instead).
     frontend_dir: str | None = None
-    # Seed demo data on startup when the database has no business yet. The Space disk
-    # is ephemeral, so this keeps the hosted dashboard from ever being empty.
+    # Seed demo data on startup when the database has no business yet.
     auto_seed: bool = False
 
     # Pipeline / clustering / scoring thresholds
@@ -73,6 +118,19 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() in {"production", "prod"}
+
+    @property
+    def admin_email_list(self) -> list[str]:
+        return [e.strip().lower() for e in self.admin_emails.split(",") if e.strip()]
+
+    @property
+    def effective_invite_code(self) -> str | None:
+        """The invite code to enforce, or None when registration is open."""
+        value = (self.invite_code or "").strip()
+        return value or None
+
+    def is_admin_email(self, email: str | None) -> bool:
+        return bool(email) and email.strip().lower() in self.admin_email_list
 
     @model_validator(mode="after")
     def _reject_insecure_production_defaults(self) -> "Settings":

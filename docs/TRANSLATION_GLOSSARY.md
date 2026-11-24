@@ -1,11 +1,11 @@
-# BrandPulse — Translation glossary
+# SentrioPulse — Translation glossary
 
 Source of truth for every UI string in English (`en`), Azerbaijani (`az`, Latin script)
 and Russian (`ru`).
 
 Rules:
 
-- **The brand name `BrandPulse` is never translated.**
+- **The brand name `SentrioPulse` is never translated.**
 - Product names, code values (backend enums, route paths, slugs) and URLs stay in English.
 - Azerbaijani uses the Latin alphabet with the correct letters (ə, ğ, ı, ö, ü, ş, ç, İ)
   and the formal **"siz"** form.

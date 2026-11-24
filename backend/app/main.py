@@ -1,4 +1,4 @@
-"""BrandPulse FastAPI application entrypoint."""
+"""SentrioPulse FastAPI application entrypoint."""
 
 from __future__ import annotations
 
@@ -9,11 +9,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy import text
 
+from .api import admin as admin_api
 from .api import alerts as alerts_api
 from .api import analytics as analytics_api
 from .api import analyze as analyze_api
@@ -24,7 +25,15 @@ from .api import mentions as mentions_api
 from .api import sources as sources_api
 from .api import threads as threads_api
 from .config import get_settings
-from .db import SessionLocal, engine, init_db
+from .db import (
+    SessionLocal,
+    database_is_persistent,
+    dispose_engine,
+    engine,
+    init_db,
+    is_postgresql,
+    sqlite_file_path,
+)
 from .services.scheduler import shutdown_scheduler, start_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -35,11 +44,13 @@ APP_VERSION = "0.1.0"
 
 
 def _seed_demo_data() -> None:
-    """Create the demo business + mentions when the database is empty."""
-    from .seed.startup import seed_demo_if_empty
+    """Create the optional owner account and, if enabled, the demo data."""
+    from .seed.startup import seed_account_if_configured, seed_demo_if_empty
 
     with SessionLocal() as db:
-        seed_demo_if_empty(db)
+        seed_account_if_configured(db)
+        if get_settings().auto_seed:
+            seed_demo_if_empty(db)
 
 
 def _safe_seed_demo_data() -> None:
@@ -50,31 +61,49 @@ def _safe_seed_demo_data() -> None:
         logger.exception("Demo auto-seed failed; continuing with an empty database.")
 
 
+def _describe_database() -> str:
+    """Human-readable database backend + whether it persists across restarts.
+
+    A PostgreSQL URL is never printed: it contains credentials. Only the backend
+    name and the fact that it is external/persistent are logged.
+    """
+    if is_postgresql():
+        return "Database backend: PostgreSQL (persistent external)"
+    path = sqlite_file_path(get_settings().database_url)
+    if path is None:
+        return f"Database file: {get_settings().database_url} (persistent: n/a)"
+    on_disk = "yes" if database_is_persistent() else "NO"
+    return f"Database file: {path} (persistent disk: {on_disk})"
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     init_db()
     logger.info(
-        "BrandPulse v%s starting — environment=%s analyzer=%s port=%s "
-        "database=%s frontend_dir=%s auto_seed=%s scheduler=%s",
+        "SentrioPulse v%s starting — environment=%s analyzer=%s port=%s "
+        "frontend_dir=%s auto_seed=%s scheduler=%s",
         APP_VERSION,
         settings.environment,
         settings.analyzer,
         os.environ.get("PORT", "(uvicorn default)"),
-        settings.database_url,
         settings.frontend_dir or "(api only)",
         settings.auto_seed,
         settings.enable_scheduler,
     )
-    if settings.auto_seed:
-        # Background thread: a slow first-run analysis (rule or HF model) must not
-        # delay the port opening or the platform's health check.
-        threading.Thread(target=_safe_seed_demo_data, name="demo-seed", daemon=True).start()
+    logger.info("%s", _describe_database())
+    # A configured owner account is created eagerly; the (heavier) demo seed runs
+    # in a background thread so a slow first-run analysis never delays the port
+    # opening or the platform's health check.
+    if settings.seed_account_email or settings.auto_seed:
+        threading.Thread(target=_safe_seed_demo_data, name="startup-seed", daemon=True).start()
     start_scheduler()
     try:
         yield
     finally:
         shutdown_scheduler()
+        # Close pooled connections so SQLite checkpoints WAL cleanly on shutdown.
+        dispose_engine()
 
 
 def _mount_frontend(app: FastAPI, directory: str) -> None:
@@ -120,7 +149,28 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def _security_headers(request: Request, call_next):  # type: ignore[no-untyped-def]
+        """Add conservative security headers to every response.
+
+        HSTS is only meaningful (and only safe) over HTTPS, so it is added in
+        production; the other headers are harmless everywhere.
+        """
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+        )
+        if settings.is_production:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        return response
+
     app.include_router(auth_api.router, prefix=API_PREFIX)
+    app.include_router(admin_api.router, prefix=API_PREFIX)
     app.include_router(analyze_api.router, prefix=API_PREFIX)
     app.include_router(mentions_api.router, prefix=API_PREFIX)
     app.include_router(demo_api.router, prefix=API_PREFIX)
@@ -131,18 +181,28 @@ def create_app() -> FastAPI:
     app.include_router(sources_api.router, prefix=API_PREFIX)
 
     @app.get("/health", tags=["meta"])
-    def health(response: Response) -> dict[str, str]:
-        """Liveness + readiness: reports 503 when the database is unreachable."""
+    def health(response: Response, db: bool = False) -> dict[str, str]:
+        """Liveness probe that does NOT touch the database by default.
+
+        UptimeRobot pings this every 5 minutes to keep the Render web service awake
+        24/7. Leaving the database out of the default path means the pings never
+        open a connection, so a serverless Postgres such as Neon can scale to zero
+        between real user requests (saving its free compute hours). Pass
+        ``?db=true`` to force an explicit connectivity check.
+        """
         payload = {
             "status": "ok",
             "app": settings.app_name,
             "environment": settings.environment,
             "analyzer": settings.analyzer,
-            "database": "ok",
+            "database": "not_checked",
         }
+        if not db:
+            return payload
         try:
             with engine.connect() as connection:
                 connection.execute(text("SELECT 1"))
+            payload["database"] = "ok"
         except Exception:
             logger.exception("Health check: the database is not reachable.")
             payload["status"] = "error"

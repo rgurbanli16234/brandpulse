@@ -10,7 +10,7 @@ import { POSTS } from "@/lib/blog";
 export const Route = createFileRoute("/blog/")({
   head: () => ({
     meta: [
-      { title: "Blog — BrandPulse" },
+      { title: "Blog — SentrioPulse" },
       {
         name: "description",
         content:

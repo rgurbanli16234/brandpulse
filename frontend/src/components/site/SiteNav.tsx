@@ -56,7 +56,7 @@ function Logo({ onNavigate }: { onNavigate?: () => void }) {
       <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
         <Activity className="h-4 w-4" />
       </span>
-      <span className="text-xl font-bold tracking-tight">BrandPulse</span>
+      <span className="text-xl font-bold tracking-tight">SentrioPulse</span>
     </Link>
   );
 }

@@ -2,7 +2,7 @@
   "hero": {
     "badge": "Complaint radar for small businesses",
     "headline": "Measure Your Brand Awareness.",
-    "body": "BrandPulse reads the mentions you already have — CSV exports, copied messages and RSS feeds,<br/> separates real complaints from everyday chatter, and shows what needs a reply today.",
+    "body": "SentrioPulse reads the mentions you already have — CSV exports, copied messages and RSS feeds,<br/> separates real complaints from everyday chatter, and shows what needs a reply today.",
     "primaryCta": "Sign up free",
     "secondaryCta": "See pricing",
     "note": "Built for small and medium businesses in Azerbaijan and beyond."
@@ -42,7 +42,7 @@
         "description": "Upload a CSV export, paste messages by hand, or subscribe to an RSS feed. No social media logins, ever."
       },
       "reads": {
-        "title": "BrandPulse reads them",
+        "title": "SentrioPulse reads them",
         "description": "Each mention gets a sentiment, a language (EN/AZ/RU) and a topic. Complaints are separated from ordinary chatter."
       },
       "act": {
@@ -58,7 +58,7 @@
   },
   "features": {
     "title": "Features",
-    "subtitle": "Everything BrandPulse does today, without the enterprise baggage.",
+    "subtitle": "Everything SentrioPulse does today, without the enterprise baggage.",
     "clustering": {
       "title": "Incident clustering",
       "body": "Related complaints are grouped into a single thread, so twenty separate messages about one cold meal read as one problem — not twenty."
@@ -88,7 +88,7 @@
   },
   "finalCta": {
     "title": "Ready to hear what really matters?",
-    "body": "Start with the free Demo plan, paste in a handful of real messages and see what BrandPulse picks out. No payment is taken.",
+    "body": "Start with the free Demo plan, paste in a handful of real messages and see what SentrioPulse picks out. No payment is taken.",
     "button": "Start free",
     "points": {
       "freePlan": "Free Demo plan",

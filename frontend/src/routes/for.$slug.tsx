@@ -20,14 +20,14 @@ export const Route = createFileRoute("/for/$slug")({
       meta: [
         {
           title: audience
-            ? `${enAudiences[audience.slug].menuLabel} — BrandPulse`
-            : "Not found — BrandPulse",
+            ? `${enAudiences[audience.slug].menuLabel} — SentrioPulse`
+            : "Not found — SentrioPulse",
         },
         {
           name: "description",
           content: audience
             ? enAudiences[audience.slug].intro.slice(0, 155)
-            : "This BrandPulse use case page could not be found.",
+            : "This SentrioPulse use case page could not be found.",
         },
       ],
     };
@@ -159,7 +159,7 @@ function AudiencePage() {
           </div>
         </section>
 
-        {/* How BrandPulse helps */}
+        {/* How SentrioPulse helps */}
         <section className="mx-auto mt-20 max-w-4xl px-6 md:px-10">
           <h2 className="text-2xl font-serif md:text-3xl">{t("audiences:page.helpTitle")}</h2>
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">

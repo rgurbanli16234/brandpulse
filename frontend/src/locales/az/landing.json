@@ -2,7 +2,7 @@
   "hero": {
     "badge": "Kiçik bizneslər üçün şikayət radari",
     "headline": "Brendinizin tanınırlığını ölçün.",
-    "body": "BrandPulse sizdə artıq olan qeydləri oxuyur — CSV ixracı, kopyalanmış mesajlar və RSS lentləri —<br/> əsl şikayətləri gündəlik söhbətlərdən ayırır və bu gün cavab verməli olduğunuzu göstərir.",
+    "body": "SentrioPulse sizdə artıq olan qeydləri oxuyur — CSV ixracı, kopyalanmış mesajlar və RSS lentləri —<br/> əsl şikayətləri gündəlik söhbətlərdən ayırır və bu gün cavab verməli olduğunuzu göstərir.",
     "primaryCta": "Pulsuz qeydiyyat",
     "secondaryCta": "Qiymətlərə bax",
     "note": "Azərbaycanda və digər ölkələrdə kiçik və orta bizneslər üçün hazırlanıb."
@@ -42,7 +42,7 @@
         "description": "CSV ixracını yükləyin, mesajları əl ilə yerləşdirin və ya RSS lentinə abunə olun. Sosial şəbəkə hesabınıza giriş heç vaxt tələb olunmur."
       },
       "reads": {
-        "title": "BrandPulse onları oxuyur",
+        "title": "SentrioPulse onları oxuyur",
         "description": "Hər qeyd əhval-ruhiyyə, dil (EN/AZ/RU) və mövzu alır. Şikayətlər adi söhbətlərdən ayrılır."
       },
       "act": {
@@ -58,7 +58,7 @@
   },
   "features": {
     "title": "Funksiyalar",
-    "subtitle": "BrandPulse-in bu gün etdiyi hər şey — iri korporasiya yükü olmadan.",
+    "subtitle": "SentrioPulse-in bu gün etdiyi hər şey — iri korporasiya yükü olmadan.",
     "clustering": {
       "title": "Hadisələrin qruplaşdırılması",
       "body": "Oxşar şikayətlər bir hadisə qrupunda toplanır: soyuq yeməklə bağlı iyirmi ayrı mesaj iyirmi deyil, bir problem kimi görünür."
@@ -88,7 +88,7 @@
   },
   "finalCta": {
     "title": "Həqiqətən vacib olanı eşitməyə hazırsınız?",
-    "body": "Pulsuz Demo tarifi ilə başlayın, bir neçə real mesajı yerləşdirin və BrandPulse-in nə tapdığını görün. Heç bir ödəniş alınmır.",
+    "body": "Pulsuz Demo tarifi ilə başlayın, bir neçə real mesajı yerləşdirin və SentrioPulse-in nə tapdığını görün. Heç bir ödəniş alınmır.",
     "button": "Pulsuz başla",
     "points": {
       "freePlan": "Pulsuz Demo tarifi",

@@ -90,19 +90,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BrandPulse — Brand Sentiment & Complaint Monitoring" },
+      { title: "SentrioPulse — Brand Sentiment & Complaint Monitoring" },
       {
         name: "description",
         content:
-          "BrandPulse collects public mentions, scores sentiment, separates real complaints from noise and alerts small businesses to emerging incidents.",
+          "SentrioPulse collects public mentions, scores sentiment, separates real complaints from noise and alerts small businesses to emerging incidents.",
       },
-      { property: "og:title", content: "BrandPulse — See complaints before they escalate" },
+      { property: "og:title", content: "SentrioPulse — See complaints before they escalate" },
       {
         property: "og:description",
         content: "Real-time brand sentiment and complaint monitoring for small and medium businesses.",
       },
       { property: "og:type", content: "website" },
       { property: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#EF562F" },
+      { name: "application-name", content: "SentrioPulse" },
+      { name: "apple-mobile-web-app-title", content: "SentrioPulse" },
     ],
     links: [
       {
@@ -118,7 +121,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         // Cyrillic headings, which Fraunces (Latin-only display serif) lacks.
         href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Noto+Sans:wght@400..700&family=Noto+Serif:wght@400..700&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      // Favicon / PWA icons. ?v=2 busts the old heart icon cached by browsers.
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico?v=2", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon-32.png?v=2", type: "image/png", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2", sizes: "180x180" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
 

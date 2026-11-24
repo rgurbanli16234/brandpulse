@@ -1,5 +1,5 @@
 /**
- * Typed client for the BrandPulse API.
+ * Typed client for the SentrioPulse API.
  *
  * The token is held in module state (set by the auth provider) and attached to
  * every request. All errors are surfaced as `ApiError` so the UI can show a
@@ -14,11 +14,14 @@ const API_URL: string = (import.meta.env["VITE_API_URL"] as string | undefined) 
 
 export class ApiError extends Error {
   status: number;
+  /** Machine-readable code from the API (`{"detail": {"code", "message"}}`), when present. */
+  code?: string | undefined;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 
   /** True when the request never reached the server (connection refused, DNS, CORS). */
@@ -109,19 +112,29 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok) {
-    // A human-readable `detail` from the API wins; otherwise we fall back to a
-    // translated message for the status code instead of the English status text.
-    let detail = "";
+    // The API answers with `{"detail": {"code", "message"}}` (a translatable code
+    // plus a human message) or, for plain framework errors, a string `detail`.
+    // Prefer the code so the UI can show localized copy; otherwise fall back to a
+    // translated message for the status code.
+    let detailMessage = "";
+    let detailCode: string | undefined;
     try {
       const data = (await response.json()) as { detail?: unknown };
-      if (typeof data.detail === "string") detail = data.detail;
+      const detail = data.detail;
+      if (typeof detail === "string") {
+        detailMessage = detail;
+      } else if (detail && typeof detail === "object") {
+        const record = detail as { code?: unknown; message?: unknown };
+        if (typeof record.message === "string") detailMessage = record.message;
+        if (typeof record.code === "string") detailCode = record.code;
+      }
     } catch {
       /* no JSON body — fall back to the status message below */
     }
     // Only a *token-authenticated* 401 means the session is dead; a failed login
     // (no token was attached) must not sign the user out.
     if (response.status === 401 && authToken) notifyUnauthorized();
-    throw new ApiError(response.status, detail || statusMessage(response.status));
+    throw new ApiError(response.status, detailMessage || statusMessage(response.status), detailCode);
   }
 
   if (response.status === 204) return undefined as T;
@@ -305,12 +318,33 @@ export const api = {
     email: string;
     password: string;
     alert_email?: string;
+    invite_code?: string;
   }): Promise<TokenResponse> {
     return request("/auth/register", { method: "POST", body: input });
   },
 
   login(input: { email: string; password: string }): Promise<TokenResponse> {
     return request("/auth/login", { method: "POST", body: input });
+  },
+
+  me(): Promise<User> {
+    return request("/auth/me");
+  },
+
+  changePassword(input: { current_password: string; new_password: string }): Promise<void> {
+    return request("/auth/change-password", { method: "POST", body: input });
+  },
+
+  deleteAccount(): Promise<void> {
+    return request("/auth/me", { method: "DELETE" });
+  },
+
+  passwordResetRequest(input: { email: string }): Promise<void> {
+    return request("/auth/password-reset/request", { method: "POST", body: input });
+  },
+
+  passwordResetConfirm(input: { token: string; new_password: string }): Promise<void> {
+    return request("/auth/password-reset/confirm", { method: "POST", body: input });
   },
 
   analyze(text: string): Promise<AnalyzeResult> {

@@ -17,7 +17,7 @@ export function SiteFooter() {
               <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
                 <Activity className="h-4 w-4" />
               </span>
-              <span className="text-2xl font-bold tracking-tight">BrandPulse</span>
+              <span className="text-2xl font-bold tracking-tight">SentrioPulse</span>
             </Link>
             <p className="mt-5 max-w-sm leading-relaxed text-muted-foreground">
               {t("nav:footer.tagline")}
@@ -74,7 +74,15 @@ export function SiteFooter() {
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border/30 pt-8 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
           <p>{t("nav:footer.copyright", { year: new Date().getFullYear() })}</p>
-          <p>{t("nav:footer.sourcesNote")}</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/privacy" className="transition-colors hover:text-primary">
+              {t("nav:footer.privacy")}
+            </Link>
+            <Link to="/terms" className="transition-colors hover:text-primary">
+              {t("nav:footer.terms")}
+            </Link>
+            <p>{t("nav:footer.sourcesNote")}</p>
+          </div>
         </div>
       </div>
     </footer>

@@ -3,3 +3,7 @@
 -r requirements.txt
 
 pytest>=8.0
+
+# Load test only (see tests/loadtest/README.md). Not needed to run the app.
+locust>=2.20
+psutil>=5.9

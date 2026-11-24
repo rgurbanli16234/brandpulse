@@ -7,16 +7,23 @@ import io
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..db import get_db
+from ..errors import api_error
 from ..models import Mention, User
 from ..schemas.mention import CsvUploadOut, ManualMentionIn, MentionOut
+from ..services.ingest_guard import IngestBusyError, exclusive_ingest
 from ..services.pipeline import add_mention, run_pipeline
 from .deps import get_current_user
 
 router = APIRouter(prefix="/mentions", tags=["mentions"])
+
+# Read uploads 64 KB at a time so a large file never lands in memory in one piece.
+_READ_CHUNK = 64 * 1024
+_BUSY_MESSAGE = "Another import is running right now. Please try again in a moment."
 
 
 def _parse_dt(value: str | None) -> datetime | None:
@@ -36,6 +43,48 @@ def _parse_int(value: str | None) -> int:
         return 0
 
 
+def _mention_count(db: Session, business_id: int) -> int:
+    return int(
+        db.scalar(
+            select(func.count()).select_from(Mention).where(Mention.business_id == business_id)
+        )
+        or 0
+    )
+
+
+def _mention_limit_errors(current: int, limit: int) -> HTTPException:
+    return api_error(
+        status.HTTP_400_BAD_REQUEST,
+        "mention_limit_reached",
+        f"This business has reached the {limit} mention limit "
+        f"({current} stored). Delete some mentions before adding more.",
+    )
+
+
+def _read_limited(file: UploadFile, max_bytes: int) -> bytes:
+    """Read an upload in chunks, rejecting anything over ``max_bytes``.
+
+    Synchronous on purpose: ``upload_csv`` is a plain ``def`` endpoint, so the whole
+    import runs in the threadpool and never blocks the single event loop that also
+    serves every other request.
+    """
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = file.file.read(_READ_CHUNK)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise api_error(
+                status.HTTP_413_CONTENT_TOO_LARGE,
+                "csv_too_large",
+                f"CSV is larger than the {max_bytes // (1024 * 1024)} MB limit.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 @router.post("/manual", response_model=MentionOut, status_code=status.HTTP_201_CREATED)
 def add_manual(
     payload: ManualMentionIn,
@@ -43,6 +92,11 @@ def add_manual(
     db: Session = Depends(get_db),
 ) -> Mention:
     """Paste a single mention; it is analyzed and pushed through the pipeline."""
+    limit = get_settings().limit_mentions_per_business
+    current = _mention_count(db, user.business_id)
+    if current >= limit:
+        raise _mention_limit_errors(current, limit)
+
     mention = add_mention(
         db,
         user.business_id,
@@ -55,32 +109,43 @@ def add_manual(
         created_at=payload.created_at,
     )
     if mention is None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Duplicate mention")
+        raise api_error(status.HTTP_409_CONFLICT, "duplicate_mention", "Duplicate mention")
     run_pipeline(db, user.business_id)
     db.refresh(mention)
     return mention
 
 
-@router.post("/upload-csv", response_model=CsvUploadOut)
-async def upload_csv(
-    file: UploadFile = File(...),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> CsvUploadOut:
-    """Import mentions from a CSV file (column ``text`` is required)."""
-    raw = await file.read()
+def _import_csv(file: UploadFile, user: User, db: Session) -> CsvUploadOut:
+    settings = get_settings()
+    raw = _read_limited(file, settings.csv_max_bytes)
     try:
         content = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         content = raw.decode("latin-1")
 
     reader = csv.DictReader(io.StringIO(content))
-    if not reader.fieldnames or "text" not in {f.strip().lower() for f in reader.fieldnames}:
-        raise HTTPException(status_code=400, detail="CSV must contain a 'text' column")
+    fieldnames = {(f or "").strip().lower() for f in (reader.fieldnames or [])}
+    if not fieldnames or "text" not in fieldnames:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST, "csv_missing_column", "CSV must contain a 'text' column"
+        )
 
+    limit = settings.limit_mentions_per_business
+    current = _mention_count(db, user.business_id)
     imported = 0
     skipped = 0
+    processed = 0
     for row in reader:
+        if processed >= settings.csv_max_rows:
+            raise api_error(
+                status.HTTP_400_BAD_REQUEST,
+                "csv_too_many_rows",
+                f"CSV has more than {settings.csv_max_rows} data rows.",
+            )
+        processed += 1
+        if current + imported >= limit:
+            raise _mention_limit_errors(current + imported, limit)
+
         normalized = {(k or "").strip().lower(): (v or "") for k, v in row.items()}
         mention = add_mention(
             db,
@@ -102,6 +167,24 @@ async def upload_csv(
 
     pipeline = run_pipeline(db, user.business_id)
     return CsvUploadOut(imported=imported, skipped=skipped, pipeline=pipeline)
+
+
+@router.post("/upload-csv", response_model=CsvUploadOut)
+def upload_csv(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CsvUploadOut:
+    """Import mentions from a CSV file (column ``text`` is required).
+
+    Runs in the threadpool (plain ``def``) so a large import cannot stall the single
+    event loop that serves every other request on this one-worker deployment.
+    """
+    try:
+        with exclusive_ingest():
+            return _import_csv(file, user, db)
+    except IngestBusyError:
+        raise api_error(status.HTTP_409_CONFLICT, "ingest_busy", _BUSY_MESSAGE) from None
 
 
 @router.get("", response_model=list[MentionOut])

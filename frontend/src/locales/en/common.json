@@ -1,68 +1,68 @@
 {
   "meta": {
     "landing": {
-      "title": "BrandPulse — Brand Sentiment & Complaint Monitoring",
-      "description": "BrandPulse separates urgent complaints from everyday chatter, groups related problems into incident threads, and tells you what needs attention now."
+      "title": "SentrioPulse — Brand Sentiment & Complaint Monitoring",
+      "description": "SentrioPulse separates urgent complaints from everyday chatter, groups related problems into incident threads, and tells you what needs attention now."
     },
     "pricing": {
-      "title": "Pricing — BrandPulse",
-      "description": "Illustrative BrandPulse plans for small and medium businesses: a free demo, Pro, Business and Enterprise. Feature availability is labelled honestly."
+      "title": "Pricing — SentrioPulse",
+      "description": "Illustrative SentrioPulse plans for small and medium businesses: a free demo, Pro, Business and Enterprise. Feature availability is labelled honestly."
     },
     "blog": {
-      "title": "Blog — BrandPulse",
+      "title": "Blog — SentrioPulse",
       "description": "Short, practical notes on complaint monitoring for small businesses: finding hidden complaints, handling a viral complaint and answering angry reviews."
     },
     "blogPost": {
-      "title": "{{title}} — BrandPulse Blog",
+      "title": "{{title}} — SentrioPulse Blog",
       "description": "{{summary}}"
     },
     "blogMissing": {
-      "title": "Article not found — BrandPulse",
-      "description": "This BrandPulse blog article could not be found."
+      "title": "Article not found — SentrioPulse",
+      "description": "This SentrioPulse blog article could not be found."
     },
     "audience": {
-      "title": "{{label}} — BrandPulse",
+      "title": "{{label}} — SentrioPulse",
       "description": "{{intro}}"
     },
     "audienceMissing": {
-      "title": "Not found — BrandPulse",
-      "description": "This BrandPulse use case page could not be found."
+      "title": "Not found — SentrioPulse",
+      "description": "This SentrioPulse use case page could not be found."
     },
     "login": {
-      "title": "Sign in — BrandPulse",
-      "description": "Sign in to BrandPulse or create a free account to start monitoring mentions and complaints."
+      "title": "Sign in — SentrioPulse",
+      "description": "Sign in to SentrioPulse or create a free account to start monitoring mentions and complaints."
     },
     "onboarding": {
-      "title": "Set up — BrandPulse",
-      "description": "Set up your BrandPulse workspace in a few short steps."
+      "title": "Set up — SentrioPulse",
+      "description": "Set up your SentrioPulse workspace in a few short steps."
     },
     "dashboard": {
-      "title": "Dashboard — BrandPulse",
-      "description": "Your BrandPulse dashboard: mentions, complaints, sentiment and open incidents."
+      "title": "Dashboard — SentrioPulse",
+      "description": "Your SentrioPulse dashboard: mentions, complaints, sentiment and open incidents."
     },
     "mentions": {
-      "title": "Mentions — BrandPulse",
-      "description": "Every mention BrandPulse has collected, with sentiment, topic and priority."
+      "title": "Mentions — SentrioPulse",
+      "description": "Every mention SentrioPulse has collected, with sentiment, topic and priority."
     },
     "threads": {
-      "title": "Incident Threads — BrandPulse",
+      "title": "Incident Threads — SentrioPulse",
       "description": "Related complaints grouped into incident threads so you can see the full story."
     },
     "threadDetail": {
-      "title": "Incident Thread — BrandPulse",
+      "title": "Incident Thread — SentrioPulse",
       "description": "One incident thread with every mention it contains."
     },
     "alerts": {
-      "title": "Alerts — BrandPulse",
+      "title": "Alerts — SentrioPulse",
       "description": "Alerts raised for high and critical incidents."
     },
     "playground": {
-      "title": "Analyze Playground — BrandPulse",
-      "description": "Test how BrandPulse reads a piece of text before it reaches your inbox."
+      "title": "Analyze Playground — SentrioPulse",
+      "description": "Test how SentrioPulse reads a piece of text before it reaches your inbox."
     },
     "settings": {
-      "title": "Settings — BrandPulse",
-      "description": "Keywords, sources and account settings for your BrandPulse workspace."
+      "title": "Settings — SentrioPulse",
+      "description": "Keywords, sources and account settings for your SentrioPulse workspace."
     }
   },
   "actions": {

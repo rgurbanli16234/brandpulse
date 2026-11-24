@@ -8,11 +8,11 @@ import { SiteNav } from "@/components/site/SiteNav";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — BrandPulse" },
+      { title: "Pricing — SentrioPulse" },
       {
         name: "description",
         content:
-          "Illustrative BrandPulse plans for small and medium businesses: a free demo, Pro, Business and Enterprise. Feature availability is labelled honestly.",
+          "Illustrative SentrioPulse plans for small and medium businesses: a free demo, Pro, Business and Enterprise. Feature availability is labelled honestly.",
       },
     ],
   }),

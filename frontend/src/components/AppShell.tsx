@@ -54,7 +54,7 @@ function Logo({ textClassName }: { textClassName?: string }) {
         <Activity className="h-4 w-4" />
       </span>
       <span className={cn("leading-none", textClassName)}>
-        <span className="block text-sm font-bold tracking-tight text-sidebar-foreground">BrandPulse</span>
+        <span className="block text-sm font-bold tracking-tight text-sidebar-foreground">SentrioPulse</span>
         <span className="block text-[9px] uppercase tracking-[0.2em] text-sidebar-foreground/40 font-bold mt-0.5">
           {t("app:shell.tagline")}
         </span>

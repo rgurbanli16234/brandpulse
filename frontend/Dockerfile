@@ -1,4 +1,4 @@
-# BrandPulse frontend — TanStack Start built for Node, served by Nitro.
+# SentrioPulse frontend — TanStack Start built for Node, served by Nitro.
 
 # --- Build stage -------------------------------------------------------------
 FROM node:22-alpine AS build

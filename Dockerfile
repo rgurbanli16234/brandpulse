@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# BrandPulse — single-container deploy (API + built SPA) for Hugging Face Spaces.
+# SentrioPulse — single-container deploy (API + built SPA) for Hugging Face Spaces.
 #
 #   docker build -t brandpulse .
 #   docker run -p 7860:7860 brandpulse

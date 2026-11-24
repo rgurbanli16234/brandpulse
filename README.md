@@ -8,11 +8,11 @@ app_port: 7860
 pinned: false
 ---
 
-# BrandPulse
+# SentrioPulse
 
 **Real-time brand sentiment & complaint monitoring for small and medium businesses.**
 
-BrandPulse collects public mentions about your brand, works out how people feel, separates
+SentrioPulse collects public mentions about your brand, works out how people feel, separates
 real complaints from background noise, groups duplicate complaints into incident threads,
 scores how urgent each thread is, and alerts you when something is about to blow up.
 

@@ -34,6 +34,7 @@ const NAMESPACES = [
   "auth",
   "app",
   "errors",
+  "legal",
 ];
 const INTL_LOCALES = { en: "en-US", az: "az-AZ", ru: "ru-RU" };
 
@@ -45,7 +46,7 @@ const PLURAL_SUFFIXES = ["zero", "one", "two", "few", "many", "other"];
  */
 const IDENTICAL_ALLOWED = new Set([
   "ANALYZER",
-  "BrandPulse",
+  "SentrioPulse",
   "Reddit",
   "RSS",
   "Webhook URL",

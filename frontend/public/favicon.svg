@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="SentrioPulse">
+  <!-- Orange rounded speech bubble with a small tail at the bottom left and a
+       white pulse/heartbeat line inside — matches the in-app header logo mark. -->
+  <rect x="40" y="28" width="432" height="408" rx="116" fill="#EF562F"/>
+  <path fill="#EF562F" d="M126 400 L126 500 L240 434 Z"/>
+  <path d="M120 234 H176 L218 108 L302 360 L344 234 H400"
+        fill="none" stroke="#FFFFFF" stroke-width="34"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,5 +1,5 @@
 /**
- * i18next runtime for BrandPulse.
+ * i18next runtime for SentrioPulse.
  *
  * Only the active language (plus English as the fallback) is downloaded, and every
  * namespace arrives as its own lazy chunk, so the bundle stays small. `ensureI18n()`

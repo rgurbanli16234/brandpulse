@@ -1,0 +1,69 @@
+{
+  "draftNotice": "Draft — this page is a placeholder. It must be reviewed by a lawyer or your teacher before the service goes live.",
+  "lastUpdated": "Last updated: 2026",
+  "backHome": "Back to home",
+  "privacy": {
+    "title": "Privacy Policy",
+    "metaTitle": "Privacy Policy — SentrioPulse",
+    "metaDescription": "How SentrioPulse collects, uses and protects the data you put into it.",
+    "intro": "SentrioPulse is a small brand-monitoring tool for small and medium businesses. This page explains, in plain language, what data the service handles and why. It is a draft and is not legal advice.",
+    "sections": {
+      "collect": {
+        "title": "What we collect",
+        "body": "When you create an account we store your email address, a securely hashed password and your business name. The mentions you add — from CSV files, manual pastes or RSS feeds — are stored together with the sentiment, topic and priority that the analyzer derives from them."
+      },
+      "use": {
+        "title": "How we use it",
+        "body": "Your data is used only to run the product for you: to show your dashboard, group complaints into incident threads and send you alerts. We do not sell your data and we do not use it to train models."
+      },
+      "storage": {
+        "title": "Where it is stored",
+        "body": "The database lives on a private persistent disk attached to the service. Automated daily backups are kept on the same disk, and only the three most recent copies are retained."
+      },
+      "sharing": {
+        "title": "Sharing",
+        "body": "We do not share your data with third parties, except where a service you configure yourself — for example an email provider — needs it to deliver your alerts."
+      },
+      "rights": {
+        "title": "Your choices",
+        "body": "You can change your password and delete your account and all of its data at any time from the Settings page. Deletion is immediate and permanent."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Questions about this draft? Contact the person who operates this SentrioPulse instance."
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "metaTitle": "Terms of Service — SentrioPulse",
+    "metaDescription": "The rules for using SentrioPulse, a prototype for small and medium businesses.",
+    "intro": "These terms describe how you may use SentrioPulse, a prototype for small and medium businesses. They are a draft and must be reviewed before the service goes live.",
+    "sections": {
+      "service": {
+        "title": "The service",
+        "body": "SentrioPulse collects mentions you provide, scores their sentiment, groups related complaints into incident threads and raises alerts. The analysis is illustrative and should not be treated as fact."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "body": "Access is limited to a small number of invited users. Keep your password private and use the invite code only with the people you want to invite. You are responsible for the activity on your account."
+      },
+      "use": {
+        "title": "Acceptable use",
+        "body": "Do not use the service to collect data you are not allowed to collect, to break the law, or to overload the service. Mention sources are limited to CSV uploads, manual pastes and RSS feeds."
+      },
+      "data": {
+        "title": "Your data",
+        "body": "You keep ownership of the mentions you add. You are responsible for making sure you are allowed to process them. You can delete your account and all of its data at any time."
+      },
+      "availability": {
+        "title": "Availability and changes",
+        "body": "This is a small launch, so the service may be briefly unavailable during updates or restarts. Features and these terms may change; continuing to use the service means you accept the current version."
+      },
+      "liability": {
+        "title": "Limitation of liability",
+        "body": "The service is provided as-is, without warranties. To the extent allowed by law, the operators are not liable for decisions you make based on the analysis."
+      }
+    }
+  }
+}

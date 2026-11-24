@@ -34,6 +34,7 @@ interface AuthContextValue {
     email: string;
     password: string;
     alert_email?: string;
+    invite_code?: string;
   }) => Promise<void>;
   signOut: () => void;
 }
@@ -88,8 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (input: { business_name: string; email: string; password: string; alert_email?: string }) =>
-      apply(await api.register(input)),
+    async (input: {
+      business_name: string;
+      email: string;
+      password: string;
+      alert_email?: string;
+      invite_code?: string;
+    }) => apply(await api.register(input)),
     [apply],
   );
 

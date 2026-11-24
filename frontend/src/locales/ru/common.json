@@ -1,67 +1,67 @@
 {
   "meta": {
     "landing": {
-      "title": "BrandPulse — мониторинг тональности бренда и жалоб",
-      "description": "BrandPulse отделяет срочные жалобы от обычных разговоров, объединяет похожие проблемы в группы инцидентов и показывает, что требует внимания прямо сейчас."
+      "title": "SentrioPulse — мониторинг тональности бренда и жалоб",
+      "description": "SentrioPulse отделяет срочные жалобы от обычных разговоров, объединяет похожие проблемы в группы инцидентов и показывает, что требует внимания прямо сейчас."
     },
     "pricing": {
-      "title": "Цены — BrandPulse",
-      "description": "Показательные тарифы BrandPulse для малого и среднего бизнеса: бесплатное демо, Pro, Business и Enterprise. Доступность функций указана честно."
+      "title": "Цены — SentrioPulse",
+      "description": "Показательные тарифы SentrioPulse для малого и среднего бизнеса: бесплатное демо, Pro, Business и Enterprise. Доступность функций указана честно."
     },
     "blog": {
-      "title": "Блог — BrandPulse",
+      "title": "Блог — SentrioPulse",
       "description": "Короткие практические заметки о работе с жалобами для малого бизнеса: как найти скрытые жалобы, что делать с вирусной жалобой и как отвечать на гневные отзывы."
     },
     "blogPost": {
-      "title": "{{title}} — блог BrandPulse",
+      "title": "{{title}} — блог SentrioPulse",
       "description": "{{summary}}"
     },
     "blogMissing": {
-      "title": "Статья не найдена — BrandPulse",
-      "description": "Эту статью в блоге BrandPulse найти не удалось."
+      "title": "Статья не найдена — SentrioPulse",
+      "description": "Эту статью в блоге SentrioPulse найти не удалось."
     },
     "audience": {
-      "title": "{{label}} — BrandPulse",
+      "title": "{{label}} — SentrioPulse",
       "description": "{{intro}}"
     },
     "audienceMissing": {
-      "title": "Не найдено — BrandPulse",
-      "description": "Эту страницу со сценарием использования BrandPulse найти не удалось."
+      "title": "Не найдено — SentrioPulse",
+      "description": "Эту страницу со сценарием использования SentrioPulse найти не удалось."
     },
     "login": {
-      "title": "Вход — BrandPulse",
-      "description": "Войдите в BrandPulse или создайте бесплатный аккаунт, чтобы начать следить за упоминаниями и жалобами."
+      "title": "Вход — SentrioPulse",
+      "description": "Войдите в SentrioPulse или создайте бесплатный аккаунт, чтобы начать следить за упоминаниями и жалобами."
     },
     "onboarding": {
-      "title": "Настройка — BrandPulse",
-      "description": "Настройте рабочее пространство BrandPulse за несколько коротких шагов."
+      "title": "Настройка — SentrioPulse",
+      "description": "Настройте рабочее пространство SentrioPulse за несколько коротких шагов."
     },
     "dashboard": {
-      "title": "Панель управления — BrandPulse",
-      "description": "Ваша панель управления BrandPulse: упоминания, жалобы, тональность и открытые инциденты."
+      "title": "Панель управления — SentrioPulse",
+      "description": "Ваша панель управления SentrioPulse: упоминания, жалобы, тональность и открытые инциденты."
     },
     "mentions": {
-      "title": "Упоминания — BrandPulse",
-      "description": "Все упоминания, собранные BrandPulse: с тональностью, темой и приоритетом."
+      "title": "Упоминания — SentrioPulse",
+      "description": "Все упоминания, собранные SentrioPulse: с тональностью, темой и приоритетом."
     },
     "threads": {
-      "title": "Группы инцидентов — BrandPulse",
+      "title": "Группы инцидентов — SentrioPulse",
       "description": "Похожие жалобы объединены в группы инцидентов, чтобы вы видели полную картину."
     },
     "threadDetail": {
-      "title": "Группа инцидентов — BrandPulse",
+      "title": "Группа инцидентов — SentrioPulse",
       "description": "Одна группа инцидентов со всеми входящими в неё упоминаниями."
     },
     "alerts": {
-      "title": "Оповещения — BrandPulse",
+      "title": "Оповещения — SentrioPulse",
       "description": "Оповещения о высоких и критических инцидентах."
     },
     "playground": {
-      "title": "Песочница анализа — BrandPulse",
+      "title": "Песочница анализа — SentrioPulse",
       "description": "Введите любой текст и сразу увидите результат анализа."
     },
     "settings": {
-      "title": "Настройки — BrandPulse",
+      "title": "Настройки — SentrioPulse",
       "description": "Ключевые слова, источники и настройки аккаунта."
     }
   },

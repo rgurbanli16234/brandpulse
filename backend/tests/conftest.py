@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.api.auth import reset_auth_rate_limits  # noqa: E402
 
 DEFAULT_PASSWORD = "s3cret-password"
 
@@ -40,10 +41,12 @@ def client() -> Iterator[TestClient]:
 
 @pytest.fixture(autouse=True)
 def clean_db() -> Iterator[None]:
-    """Give every test a fresh, empty schema."""
+    """Give every test a fresh, empty schema and empty rate-limit windows."""
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    reset_auth_rate_limits()
     yield
+    reset_auth_rate_limits()
 
 
 @pytest.fixture
