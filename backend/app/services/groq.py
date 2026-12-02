@@ -125,35 +125,44 @@ def _chat(
     json_mode: bool = False,
     max_tokens: int | None = None,
 ) -> str | None:
-    """POST to the Groq chat-completions API. Returns the content or ``None``."""
+    """POST to the Groq chat-completions API. Returns the content or ``None``.
+
+    The default chat model is retried once with ``GROQ_FALLBACK_MODEL`` when the
+    primary model is unavailable (e.g. a retired model name returning HTTP 404),
+    so a stale model id degrades to another model instead of the rules analyzer.
+    An explicit ``model`` (e.g. the vision model) is used as-is, with no fallback.
+    """
     settings = get_settings()
     if not settings.groq_enabled:
         return None
 
-    payload: dict = {
-        "model": model or settings.groq_model,
-        "messages": messages,
-        "temperature": 0.2,
-    }
+    payload_base: dict = {"messages": messages, "temperature": 0.2}
     if json_mode:
-        payload["response_format"] = {"type": "json_object"}
+        payload_base["response_format"] = {"type": "json_object"}
     if max_tokens:
-        payload["max_tokens"] = max_tokens
+        payload_base["max_tokens"] = max_tokens
 
-    try:
-        response = httpx.post(
-            f"{settings.groq_base_url.rstrip('/')}/chat/completions",
-            headers={"Authorization": f"Bearer {settings.groq_api_key}"},
-            json=payload,
-            timeout=settings.groq_timeout_seconds,
-        )
-        response.raise_for_status()
-        data = response.json()
-        return data["choices"][0]["message"]["content"]
-    except Exception as exc:  # network error, auth error, bad JSON, ...
-        # Log the exception *type* only — never the request (it carries the key).
-        logger.warning("Groq %s call failed (%s); falling back.", model or "chat", type(exc).__name__)
-        return None
+    models = [model or settings.groq_model]
+    if model is None:
+        fallback = (settings.groq_fallback_model or "").strip()
+        if fallback and fallback not in models:
+            models.append(fallback)
+
+    for name in models:
+        try:
+            response = httpx.post(
+                f"{settings.groq_base_url.rstrip('/')}/chat/completions",
+                headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                json={"model": name, **payload_base},
+                timeout=settings.groq_timeout_seconds,
+            )
+            response.raise_for_status()
+            data = response.json()
+            return data["choices"][0]["message"]["content"]
+        except Exception as exc:  # network error, auth error, bad JSON, ...
+            # Log the exception *type* only — never the request (it carries the key).
+            logger.warning("Groq %s failed (%s); trying next.", name, type(exc).__name__)
+    return None
 
 
 def _loads(content: str | None) -> dict | None:
@@ -169,7 +178,10 @@ def _loads(content: str | None) -> dict | None:
 # --------------------------------------------------------------------------- analysis
 _CLASSIFY_SYSTEM = (
     "You are a sentiment analyst for a small-business review inbox. "
-    "Classify each customer comment written in Azerbaijani, Russian or English. "
+    "Classify each customer comment written in Azerbaijani, Russian or English, "
+    "including informal and colloquial speech. In Azerbaijani, slang words such as "
+    "'pisdi', 'pisləşib', 'pisləşdi', 'bərbad', 'rezil', 'xarab' and 'dəhşət' mean "
+    "the experience was bad and must be labelled negative or strongly_negative. "
     "Return STRICT JSON only."
 )
 

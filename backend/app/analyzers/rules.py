@@ -39,6 +39,7 @@ NEGATIVE: tuple[str, ...] = (
     "murdar", "zəif", "məyus", "məyus oldum", "pis iş", "rəzil xidmət", "sifariş gəlmədi",
     "pulumu tutdular", "iki dəfə siyahıya salındı", "tutdular", "xəta", "donur",
     "açılmır", "pulum çıxdı", "pul çıxdı", "xarab mal", "pis mal",
+    "pisdi", "pisləşdi", "pisləşib", "pisləşmiş", "pis oldu",
     # Russian
     "ужасно", "ужас", "ужасный", "плохо", "плохой", "плохая", "отвратительно", "отвратный",
     "кошмар", "обман", "обманули", "обманывают", "мошенник", "мошенничество", "мошенники",
@@ -206,7 +207,12 @@ def detect_language(text: str) -> str:
         return "ru"
     if any(ch in AZ_CHARS for ch in text):
         return "az"
-    if _count("yaxşı", text) or _count("pis", text) or _count("şikayət", text):
+    if (
+        _count("yaxşı", text)
+        or _count("pis", text)
+        or _count("pisdi", text)
+        or _count("şikayət", text)
+    ):
         return "az"
     return "en"
 

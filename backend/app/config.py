@@ -124,7 +124,12 @@ class Settings(BaseSettings):
     # rules analyzer / templated replies, so the app keeps working end to end.
     groq_api_key: str | None = None
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_model: str = "llama-3.3-70b-versatile"
+    # Groq retired the Llama chat models; the OpenAI gpt-oss models are the
+    # currently available production models. Confirm with GET /openai/v1/models.
+    groq_model: str = "openai/gpt-oss-120b"
+    # Tried automatically when the primary chat model is unavailable (e.g. a
+    # retired model returning 404), so a bad model name never disables the AI.
+    groq_fallback_model: str = "openai/gpt-oss-20b"
     groq_vision_model: str = "llama-3.2-11b-vision-preview"
     groq_timeout_seconds: float = 20.0
     # Maximum size of a single screenshot upload.

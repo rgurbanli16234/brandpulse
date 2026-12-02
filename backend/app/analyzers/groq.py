@@ -1,4 +1,4 @@
-"""Groq-backed analyzer (``llama-3.3-70b-versatile`` via ``GROQ_API_KEY``).
+"""Groq-backed analyzer (``openai/gpt-oss-120b`` via ``GROQ_API_KEY``).
 
 Classifies a comment into the app's sentiment/topic taxonomy in Azerbaijani,
 Russian or English. When ``GROQ_API_KEY`` is unset — or any call fails — it

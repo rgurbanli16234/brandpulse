@@ -32,7 +32,10 @@ services:
       - key: ANALYZER
         value: groq
       - key: GROQ_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
+      # Retried automatically if the primary model is unavailable (e.g. retired/404).
+      - key: GROQ_FALLBACK_MODEL
+        value: openai/gpt-oss-20b
       - key: GROQ_VISION_MODEL
         value: llama-3.2-11b-vision-preview
       # No legacy demo business; the configured owner account (SEED_ACCOUNT_*) is still
