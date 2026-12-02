@@ -77,6 +77,10 @@
     "dismiss": "Dismiss",
     "add": "Add",
     "copy": "Copy",
+    "send": "Send",
+    "regenerate": "Regenerate",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
     "clearFilters": "Clear filters",
     "syncNow": "Sync now",
     "delete": "Delete",
@@ -150,7 +154,8 @@
       "strongly_negative": "Strongly negative",
       "negative": "Negative",
       "neutral": "Neutral",
-      "positive": "Positive"
+      "positive": "Positive",
+      "spam": "Spam"
     },
     "priority": {
       "Low": "Low",
@@ -178,7 +183,19 @@
       "manual": "Manual entry",
       "reddit": "Reddit",
       "rss": "RSS feed",
-      "demo": "Demo data"
+      "demo": "Demo data",
+      "screenshot": "Screenshot",
+      "instagram": "Instagram"
+    },
+    "replyTone": {
+      "friendly": "Friendly",
+      "formal": "Formal",
+      "short": "Short"
+    },
+    "autoReply": {
+      "manual": "Manual approval",
+      "positive": "Auto-reply to positive & questions",
+      "auto": "Full auto-pilot (all reviews)"
     },
     "keywordType": {
       "brand": "Brand",

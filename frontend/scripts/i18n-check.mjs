@@ -47,8 +47,10 @@ const PLURAL_SUFFIXES = ["zero", "one", "two", "few", "many", "other"];
 const IDENTICAL_ALLOWED = new Set([
   "ANALYZER",
   "SentrioPulse",
+  "Instagram",
   "Reddit",
   "RSS",
+  "Spam",
   "Webhook URL",
   "csv",
   "rules",

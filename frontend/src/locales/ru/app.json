@@ -59,6 +59,30 @@
       "subtitle": "Разговоры, которые требуют внимания в первую очередь.",
       "empty": "Сейчас групп с высоким приоритетом нет — спокойно и тихо."
     },
+    "weekly": {
+      "title": "Недельная AI-сводка",
+      "subtitle": "Что произошло за последние {{days}} дней.",
+      "empty": "Сводки пока нет — сначала добавьте несколько упоминаний.",
+      "unanswered": "Без ответа",
+      "topTopic": "Главная тема",
+      "errorTitle": "Не удалось загрузить недельную сводку",
+      "errorBody": "Недельная сводка сейчас недоступна."
+    },
+    "instagram": {
+      "bannerTitle": "Подключите Instagram",
+      "bannerBody": "Синхронизируйте комментарии автоматически — ИИ подготовит ответы за вас.",
+      "connect": "Подключить Instagram",
+      "connecting": "Подключение…",
+      "connectFailed": "Не удалось начать подключение Instagram",
+      "sync": "Синхронизировать Instagram",
+      "syncing": "Синхронизация…",
+      "syncFailed": "Не удалось синхронизировать Instagram",
+      "synced": "Импортировано новых комментариев: {{imported}}",
+      "noNew": "Нет новых комментариев",
+      "connected": "Instagram подключён",
+      "connectedAs": "@{{username}} подключён",
+      "uploadScreenshot": "Загрузить скриншот"
+    },
     "addMentions": "Добавить упоминания"
   },
   "mentions": {
@@ -66,10 +90,10 @@
     "subtitle": "Добавляйте новые упоминания и изучайте всё, что мы собрали о вашем бренде.",
     "add": {
       "title": "Добавить упоминания",
-      "subtitle": "Вставьте одно упоминание или загрузите выгрузку CSV.",
+      "subtitle": "Вставьте одно упоминание или загрузите скриншот.",
       "tabs": {
         "paste": "Вставить упоминание",
-        "csv": "Загрузить CSV"
+        "screenshot": "Загрузить скриншот"
       },
       "textLabel": "Текст упоминания",
       "textPlaceholder": "Что сказал клиент?",
@@ -78,11 +102,14 @@
       "followersLabel": "Подписчики автора (необязательно)",
       "submit": "Добавить упоминание",
       "submitting": "Добавление…",
-      "csvLabel": "Файл CSV",
-      "csvHint": "В файле нужен столбец <code>text</code>. Необязательные столбцы: author, url, created_at.",
-      "upload": "Загрузить CSV",
-      "uploading": "Загрузка…",
-      "importResult": "Импортировано {{imported}} · пропущено {{skipped}}"
+      "screenshotLabel": "Скриншоты",
+      "screenshotHint": "Добавьте скриншоты из Wolt, Bolt Food, Google Maps, TikTok или WhatsApp — мы прочитаем комментарии внутри и добавим их.",
+      "screenshotDrop": "Перетащите изображения сюда или выберите файлы",
+      "screenshotChoose": "Выбрать изображения",
+      "screenshotCount": "Выбрано изображений: {{count}}",
+      "screenshotUpload": "Прочитать комментарии",
+      "screenshotUploading": "Чтение…",
+      "screenshotResult": "Прочитано {{extracted}} · импортировано {{imported}} · пропущено {{skipped}}"
     },
     "filters": {
       "sentiment": "Тональность",
@@ -93,7 +120,13 @@
       "searchPlaceholder": "Поиск по тексту…",
       "allSentiments": "Все тональности",
       "allTopics": "Все темы",
-      "allPriorities": "Все приоритеты"
+      "allPriorities": "Все приоритеты",
+      "tabs": {
+        "all": "Все",
+        "negative": "Негативные",
+        "unreplied": "Без ответа",
+        "spam": "Спам"
+      }
     },
     "feed": {
       "title": "Поток",
@@ -115,6 +148,18 @@
     },
     "complaintBadge": "Жалоба",
     "empty": "Нет упоминаний по этим фильтрам.",
+    "reply": {
+      "title": "Ответ",
+      "placeholder": "Напишите или сгенерируйте ответ…",
+      "generate": "Сгенерировать ответ",
+      "generating": "Генерация…",
+      "suggested": "Предложенный ответ",
+      "winback": "Предложить извинение / скидку",
+      "unreplied": "Без ответа",
+      "replied": "Отвечено",
+      "autoReplied": "Автоответ",
+      "engine": "Сгенерировано: {{engine}}"
+    },
     "errors": {
       "loadTitle": "Не удалось загрузить упоминания",
       "loadBody": "Не удалось загрузить упоминания. Попробуйте изменить фильтры или обновить страницу."
@@ -126,10 +171,16 @@
       "duplicateBody": "Этот текст уже отправляли.",
       "addFailed": "Не удалось добавить упоминание",
       "addFailedBody": "Попробуйте ещё раз.",
-      "csvImported": "CSV импортирован",
-      "csvImportedBody": "Импортировано {{imported}} · пропущено {{skipped}}.",
-      "csvFailed": "Не удалось импортировать CSV",
-      "csvFailedBody": "Проверьте файл и попробуйте снова."
+      "screenshotImported": "Скриншоты добавлены",
+      "screenshotImportedBody": "Прочитано {{extracted}} · импортировано {{imported}}.",
+      "screenshotFailed": "Не удалось прочитать скриншоты",
+      "screenshotFailedBody": "Попробуйте более чёткое изображение и повторите.",
+      "replySent": "Ответ сохранён",
+      "replySentBody": "Ответ записан для этого упоминания.",
+      "replyFailed": "Не удалось сохранить ответ",
+      "draftFailed": "Не удалось сгенерировать ответ",
+      "copied": "Ответ скопирован",
+      "copyFailed": "Не удалось скопировать в буфер обмена"
     }
   },
   "threads": {
@@ -263,6 +314,45 @@
       "alertEmail": "Почта для оповещений",
       "webhook": "URL webhook",
       "notSet": "Не задано"
+    },
+    "profile": {
+      "title": "Профиль бизнеса",
+      "subtitle": "Расскажите ИИ о вашем бизнесе, чтобы ответы соответствовали фактам и тону.",
+      "name": "Название бизнеса",
+      "namePlaceholder": "напр. Sunrise Cafe",
+      "info": "Информация о бизнесе и FAQ",
+      "infoHint": "Часы работы, доставка, правила — всё, что ИИ должен знать при ответе.",
+      "infoPlaceholder": "напр. Открыто пн–сб 9:00–22:00. Доставляем по городу. Бесплатный возврат в течение 14 дней.",
+      "replyStyle": "Стиль ответа",
+      "autoReplyMode": "Режим автоответа",
+      "autoReplyHint": "Как ИИ автоматически отвечает на синхронизированные комментарии Instagram.",
+      "save": "Сохранить профиль",
+      "saving": "Сохранение…",
+      "saved": "Профиль сохранён",
+      "saveFailed": "Не удалось сохранить профиль",
+      "loadError": "Не удалось загрузить профиль бизнеса"
+    },
+    "instagram": {
+      "title": "Instagram",
+      "subtitle": "Подключите бизнес-аккаунт Instagram, чтобы синхронизировать комментарии и отвечать напрямую.",
+      "connected": "Подключено",
+      "notConnected": "Не подключено",
+      "notConfigured": "Instagram пока не настроен на сервере.",
+      "connectedAs": "Подключено как {{username}}",
+      "connect": "Подключить Instagram",
+      "connecting": "Открываем Instagram…",
+      "sync": "Синхронизировать комментарии",
+      "syncing": "Синхронизация…",
+      "disconnect": "Отключить",
+      "synced": "Импортировано {{imported}} комментариев",
+      "noNew": "Новых комментариев не найдено",
+      "connectedToast": "Instagram подключён",
+      "syncFailed": "Не удалось синхронизировать комментарии",
+      "connectFailed": "Не удалось подключить Instagram",
+      "disconnectFailed": "Не удалось отключить Instagram",
+      "denied": "Подключение Instagram отменено.",
+      "error": "Не удалось подключить Instagram. Попробуйте ещё раз.",
+      "noAccount": "В этом аккаунте не найдено бизнес-аккаунта Instagram."
     },
     "keywords": {
       "title": "Ключевые слова",

@@ -27,6 +27,7 @@ export const SENTIMENT_COLORS: Record<SentimentLabel, string> = {
   neutral: "var(--muted-foreground)",
   negative: "var(--risk-high)",
   strongly_negative: "var(--risk-critical)",
+  spam: "var(--risk-medium)",
 };
 
 export { formatDate, formatDateTime, formatNumber, formatShortDate } from "@/i18n/format";

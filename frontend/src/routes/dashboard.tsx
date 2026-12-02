@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -8,9 +9,13 @@ import {
   AlertTriangle,
   BellRing,
   Flame,
+  ImagePlus,
+  Instagram,
   Layers,
   MessageSquare,
+  RefreshCw,
   Smile,
+  Sparkles,
   TrendingDown,
 } from "lucide-react";
 import {
@@ -31,7 +36,9 @@ import {
 
 import { AppShell } from "@/components/AppShell";
 import { PriorityBadge } from "@/components/PriorityBadge";
+import { useLanguage } from "@/components/LanguageSwitcher";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -153,6 +160,8 @@ function SentimentDonut({ data }: { data: { name: string; value: number; color: 
 
 function DashboardPage() {
   const { t } = useTranslation(["app", "common"]);
+  const language = useLanguage();
+  const queryClient = useQueryClient();
 
   const summary = useQuery({ queryKey: ["summary"], queryFn: () => api.summary() });
   const spikes = useQuery({ queryKey: ["spikes"], queryFn: () => api.spikes() });
@@ -165,6 +174,41 @@ function DashboardPage() {
     queryKey: ["threads", { limit: 6 }],
     queryFn: () => api.threads({ limit: 6 }),
   });
+  const weekly = useQuery({
+    queryKey: ["weekly-summary", language],
+    queryFn: () => api.weeklySummary(7, language),
+  });
+  const instagram = useQuery({
+    queryKey: ["instagram-status"],
+    queryFn: () => api.instagramStatus(),
+  });
+
+  const connect = useMutation({
+    mutationFn: () => api.instagramConnect(),
+    onSuccess: (result) => {
+      window.location.href = result.url;
+    },
+    onError: (error) =>
+      toast.error(describeError(error, t("app:dashboard.instagram.connectFailed"))),
+  });
+
+  const syncInstagram = useMutation({
+    mutationFn: () => api.instagramSync(),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ["mentions"] });
+      await queryClient.invalidateQueries({ queryKey: ["weekly-summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["instagram-status"] });
+      toast.success(
+        result.imported > 0
+          ? t("app:dashboard.instagram.synced", { imported: formatNumber(result.imported) })
+          : t("app:dashboard.instagram.noNew"),
+      );
+    },
+    onError: (error) =>
+      toast.error(describeError(error, t("app:dashboard.instagram.syncFailed"))),
+  });
+
+  const instagramConnected = Boolean(instagram.data?.connected);
 
   const topicLabel = (value: string): string => {
     const key = topicKey(value);
@@ -185,12 +229,85 @@ function DashboardPage() {
   return (
     <AppShell>
     <div className="space-y-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          {t("app:dashboard.title")}
-        </h1>
-        <p className="text-base text-muted-foreground/70 font-medium">{t("app:dashboard.subtitle")}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {t("app:dashboard.title")}
+          </h1>
+          <p className="text-base text-muted-foreground/70 font-medium">{t("app:dashboard.subtitle")}</p>
+        </div>
+        {instagramConnected ? (
+          <div className="flex flex-wrap items-center gap-2 sm:pt-1">
+            <Badge
+              variant="outline"
+              className="gap-1.5 rounded-lg border-none bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary shadow-none"
+            >
+              <Instagram className="h-3 w-3" />
+              {instagram.data?.username
+                ? t("app:dashboard.instagram.connectedAs", { username: instagram.data.username })
+                : t("app:dashboard.instagram.connected")}
+            </Badge>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={syncInstagram.isPending}
+              onClick={() => syncInstagram.mutate()}
+              className="h-9 gap-2 rounded-xl border-none bg-background px-4 font-bold shadow-sm ring-1 ring-black/5 transition-all hover:bg-muted"
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5 text-primary", syncInstagram.isPending && "animate-spin")}
+              />
+              {syncInstagram.isPending
+                ? t("app:dashboard.instagram.syncing")
+                : t("app:dashboard.instagram.sync")}
+            </Button>
+          </div>
+        ) : null}
       </div>
+
+      {!instagramConnected && !instagram.isLoading ? (
+        <Card className="border-none shadow-panel overflow-hidden bg-card/50 backdrop-blur-sm">
+          <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <Instagram className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-foreground">
+                  {t("app:dashboard.instagram.bannerTitle")}
+                </p>
+                <p className="text-xs font-medium text-muted-foreground/70">
+                  {t("app:dashboard.instagram.bannerBody")}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                disabled={connect.isPending}
+                onClick={() => connect.mutate()}
+                className="h-11 gap-2 rounded-2xl font-bold shadow-md shadow-primary/20 transition-all hover:scale-[1.02]"
+              >
+                <Instagram className="h-4 w-4" />
+                {connect.isPending
+                  ? t("app:dashboard.instagram.connecting")
+                  : t("app:dashboard.instagram.connect")}
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="h-11 gap-2 rounded-2xl border-none bg-white px-4 font-bold shadow-sm ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-800"
+              >
+                <Link to="/mentions">
+                  <ImagePlus className="h-4 w-4 text-primary" />
+                  {t("app:dashboard.instagram.uploadScreenshot")}
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {summary.isLoading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -352,6 +469,59 @@ function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-none shadow-panel overflow-hidden bg-card/50 backdrop-blur-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-3 text-lg font-bold">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            {t("app:dashboard.weekly.title")}
+          </CardTitle>
+          <CardDescription className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+            {t("app:dashboard.weekly.subtitle", { days: 7 })}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {weekly.isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-5 w-2/3 rounded-full" />
+              <Skeleton className="h-16 w-full rounded-2xl" />
+            </div>
+          ) : weekly.isError ? (
+            <ErrorNote
+              title={t("app:dashboard.weekly.errorTitle")}
+              description={describeError(weekly.error, t("app:dashboard.weekly.errorBody"))}
+            />
+          ) : weekly.data && (weekly.data.ai_summary || weekly.data.total > 0) ? (
+            <div className="space-y-4">
+              <p className="text-sm font-medium leading-relaxed text-muted-foreground/80">
+                {weekly.data.ai_summary ?? t("app:dashboard.weekly.empty")}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/20 px-5 py-3">
+                  <span className="text-sm font-bold text-muted-foreground/70">
+                    {t("app:dashboard.weekly.unanswered")}
+                  </span>
+                  <span className="text-numeric text-sm font-black text-foreground">
+                    {formatNumber(weekly.data.unanswered)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/20 px-5 py-3">
+                  <span className="text-sm font-bold text-muted-foreground/70">
+                    {t("app:dashboard.weekly.topTopic")}
+                  </span>
+                  <span className="text-sm font-black text-foreground">
+                    {weekly.data.top_topic ? topicLabel(weekly.data.top_topic) : t("common:labels.notSet")}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <EmptyNote message={t("app:dashboard.weekly.empty")} />
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-8 lg:grid-cols-2">
         <Card className="border-none shadow-panel bg-card/50 backdrop-blur-sm">

@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { Building2, Gauge, Hash, KeyRound, Plus, Radar, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Instagram, KeyRound, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 
 import { AppShell } from "@/components/AppShell";
 import { LanguageOptions } from "@/components/LanguageSwitcher";
@@ -22,43 +22,45 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import {
-  api,
-  ApiError,
-  type Business,
-  type KeywordType,
-  type Source,
-  type SourceType,
-} from "@/lib/api";
+import { Textarea } from "@/components/ui/textarea";
+import { api, ApiError, type AutoReplyMode, type ReplyTone } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { KEYWORD_TYPE_KEYS, SOURCE_KEYS } from "@/lib/enums";
-import { isPlanId } from "@/lib/plans";
+import { AUTO_REPLY_MODE_KEYS, REPLY_TONE_KEYS } from "@/lib/enums";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings — SentrioPulse" }] }),
+  // Carries the result of the Instagram OAuth round-trip back from the backend.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { instagram?: "connected" | "denied" | "error" | "no_account" } => {
+    const raw = search["instagram"];
+    const instagram =
+      raw === "connected" || raw === "denied" || raw === "error" || raw === "no_account"
+        ? raw
+        : undefined;
+    return instagram ? { instagram } : {};
+  },
   component: SettingsPage,
 });
 
-const KEYWORD_TYPES = [
-  { value: "brand", labelKey: `common:${KEYWORD_TYPE_KEYS.brand}` },
-  { value: "product", labelKey: `common:${KEYWORD_TYPE_KEYS.product}` },
-  { value: "executive", labelKey: `common:${KEYWORD_TYPE_KEYS.executive}` },
-  { value: "typo", labelKey: `common:${KEYWORD_TYPE_KEYS.typo}` },
-  { value: "competitor", labelKey: `common:${KEYWORD_TYPE_KEYS.competitor}` },
-] as const satisfies ReadonlyArray<{ value: KeywordType; labelKey: string }>;
+/** Reply-tone options the AI uses when drafting a reply. */
+const REPLY_TONES = [
+  { value: "friendly", labelKey: `common:${REPLY_TONE_KEYS.friendly}` },
+  { value: "formal", labelKey: `common:${REPLY_TONE_KEYS.formal}` },
+  { value: "short", labelKey: `common:${REPLY_TONE_KEYS.short}` },
+] as const satisfies ReadonlyArray<{ value: ReplyTone; labelKey: string }>;
 
-const SOURCE_TYPES = [
-  { value: "csv", labelKey: `common:${SOURCE_KEYS.csv}` },
-  { value: "manual", labelKey: `common:${SOURCE_KEYS.manual}` },
-  { value: "reddit", labelKey: `common:${SOURCE_KEYS.reddit}` },
-  { value: "rss", labelKey: `common:${SOURCE_KEYS.rss}` },
-  { value: "demo", labelKey: `common:${SOURCE_KEYS.demo}` },
-] as const satisfies ReadonlyArray<{ value: SourceType; labelKey: string }>;
+/** Reused input styling so new controls match the existing settings look. */
+const INPUT_CLASS =
+  "h-11 rounded-2xl border-none bg-muted/20 p-4 font-medium shadow-inner ring-1 ring-black/5 focus-visible:ring-primary/30";
 
-/** Source types the backend pulls on a schedule (and that can be synced on demand). */
-const PULL_SOURCE_TYPES: SourceType[] = ["rss"];
+/** How Instagram comments are auto-answered during sync. */
+const AUTO_REPLY_MODES = [
+  { value: "manual", labelKey: `common:${AUTO_REPLY_MODE_KEYS.manual}` },
+  { value: "positive", labelKey: `common:${AUTO_REPLY_MODE_KEYS.positive}` },
+  { value: "auto", labelKey: `common:${AUTO_REPLY_MODE_KEYS.auto}` },
+] as const satisfies ReadonlyArray<{ value: AutoReplyMode; labelKey: string }>;
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -67,6 +69,24 @@ function errorMessage(error: unknown, fallback: string): string {
 function SettingsPage() {
   const { t } = useTranslation(["app", "common"]);
   const { session } = useAuth();
+  const queryClient = useQueryClient();
+  const search = Route.useSearch();
+
+  // Surface the result of the Instagram OAuth round-trip, then refresh status.
+  useEffect(() => {
+    const result = search.instagram;
+    if (!result) return;
+    if (result === "connected") {
+      toast.success(t("app:settings.instagram.connectedToast"));
+    } else if (result === "denied") {
+      toast.error(t("app:settings.instagram.denied"));
+    } else if (result === "no_account") {
+      toast.error(t("app:settings.instagram.noAccount"));
+    } else {
+      toast.error(t("app:settings.instagram.error"));
+    }
+    void queryClient.invalidateQueries({ queryKey: ["instagram-status"] });
+  }, [search.instagram, t, queryClient]);
 
   return (
     <AppShell>
@@ -81,15 +101,12 @@ function SettingsPage() {
 
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-8">
-              <BusinessSection business={session.business} />
+              <BusinessProfileSection />
               <LanguageSection />
-              <AnalyzerSection />
-              <ThresholdsSection />
               <AccountSection />
             </div>
             <div className="space-y-8">
-              <KeywordsSection />
-              <SourcesSection />
+              <InstagramSection />
             </div>
           </div>
         </div>
@@ -98,96 +115,48 @@ function SettingsPage() {
   );
 }
 
-/* ---------- Business ---------- */
+/* ---------- Business profile (AI memory & reply tone) ---------- */
 
-function BusinessSection({ business }: { business: Business }) {
-  const { t } = useTranslation(["app", "pricing"]);
-
-  /** Plan values are ids from the API; the UI shows the translated plan name. */
-  const planLabel = isPlanId(business.plan)
-    ? t(`pricing:plans.items.${business.plan}.name`)
-    : business.plan;
-
-  return (
-    <Card className="rounded-[2.5rem] border-none shadow-panel overflow-hidden bg-card/50 backdrop-blur-sm">
-      <CardHeader className="p-8 pb-4">
-        <CardTitle className="flex items-center gap-3 text-lg font-bold">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Building2 className="h-5 w-5" />
-          </div>
-          {t("app:settings.business.title")}
-        </CardTitle>
-        <CardDescription className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
-          {t("app:settings.business.subtitle")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 p-8 pt-4 sm:grid-cols-2">
-        <Field label={t("app:settings.business.name")} value={business.name} />
-        <Field label={t("app:settings.business.plan")} value={planLabel} />
-        <Field label={t("app:settings.business.alertEmail")} value={business.alert_email} />
-        <Field label={t("app:settings.business.webhook")} value={business.webhook_url} />
-      </CardContent>
-    </Card>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string | null }) {
-  const { t } = useTranslation("app");
-  const notSet = t("settings.business.notSet");
-
-  return (
-    <div className="rounded-2xl bg-muted/10 p-4 border border-border/10 transition-all hover:bg-muted/20">
-      <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/30">
-        {label}
-      </p>
-      <p
-        className="mt-1.5 truncate text-[13px] font-bold text-foreground/70"
-        title={value ?? notSet}
-      >
-        {value && value.length > 0 ? value : notSet}
-      </p>
-    </div>
-  );
-}
-
-/* ---------- Keywords ---------- */
-
-function KeywordsSection() {
+function BusinessProfileSection() {
   const { t } = useTranslation(["app", "common"]);
   const queryClient = useQueryClient();
-  const [term, setTerm] = useState("");
-  const [type, setType] = useState<KeywordType>("brand");
+  const [displayName, setDisplayName] = useState("");
+  const [infoFaq, setInfoFaq] = useState("");
+  const [replyStyle, setReplyStyle] = useState<ReplyTone>("friendly");
+  const [autoReplyMode, setAutoReplyMode] = useState<AutoReplyMode>("manual");
 
-  const keywords = useQuery({ queryKey: ["keywords"], queryFn: () => api.keywords() });
-  const keywordItems = keywords.data ?? [];
-
-  const createKeyword = useMutation({
-    mutationFn: (input: { term: string; type: KeywordType }) => api.createKeyword(input),
-    onSuccess: async () => {
-      setTerm("");
-      await queryClient.invalidateQueries({ queryKey: ["keywords"] });
-      toast.success(t("app:settings.keywords.added"));
-    },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.keywords.addFailed"))),
+  const profile = useQuery({
+    queryKey: ["business-profile"],
+    queryFn: () => api.businessProfile(),
   });
 
-  const deleteKeyword = useMutation({
-    mutationFn: (id: number) => api.deleteKeyword(id),
+  // Seed the form once the profile loads (and after a successful save).
+  useEffect(() => {
+    if (!profile.data) return;
+    setDisplayName(profile.data.display_name ?? profile.data.business_name ?? "");
+    setInfoFaq(profile.data.info_faq ?? "");
+    setReplyStyle(profile.data.reply_style);
+    setAutoReplyMode(profile.data.auto_reply_mode);
+  }, [profile.data]);
+
+  const saveProfile = useMutation({
+    mutationFn: () =>
+      api.updateBusinessProfile({
+        display_name: displayName.trim().length > 0 ? displayName.trim() : null,
+        info_faq: infoFaq.trim().length > 0 ? infoFaq.trim() : null,
+        reply_style: replyStyle,
+        auto_reply_mode: autoReplyMode,
+      }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["keywords"] });
-      toast.success(t("app:settings.keywords.removed"));
+      await queryClient.invalidateQueries({ queryKey: ["business-profile"] });
+      toast.success(t("app:settings.profile.saved"));
     },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.keywords.removeFailed"))),
+    onError: (error) => toast.error(errorMessage(error, t("app:settings.profile.saveFailed"))),
   });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = term.trim();
-    if (trimmed.length === 0) {
-      toast.error(t("app:settings.keywords.enterTerm"));
-      return;
-    }
-    createKeyword.mutate({ term: trimmed, type });
+    saveProfile.mutate();
   }
 
   return (
@@ -195,39 +164,68 @@ function KeywordsSection() {
       <CardHeader className="p-8 pb-4">
         <CardTitle className="flex items-center gap-3 text-lg font-bold">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Hash className="h-5 w-5" />
+            <Sparkles className="h-5 w-5" />
           </div>
-          {t("app:settings.keywords.title")}
+          {t("app:settings.profile.title")}
         </CardTitle>
         <CardDescription className="text-[11px] font-bold text-muted-foreground/40 uppercase tracking-wider">
-          {t("app:settings.keywords.subtitle")}
+          {t("app:settings.profile.subtitle")}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 p-8 pt-4">
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-[1fr,160px]">
+      <CardContent className="p-8 pt-4">
+        {profile.isPending ? (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-12 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : profile.isError ? (
+          <Alert variant="destructive" className="rounded-2xl border-none shadow-sm">
+            <AlertTitle>{t("app:settings.profile.loadError")}</AlertTitle>
+            <AlertDescription>
+              {errorMessage(profile.error, t("app:settings.profile.loadError"))}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="keyword-term" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">
-                {t("app:settings.keywords.term")}
+              <Label htmlFor="profile-name" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">
+                {t("app:settings.profile.name")}
               </Label>
               <Input
-                id="keyword-term"
-                value={term}
-                onChange={(event) => setTerm(event.target.value)}
-                placeholder={t("app:settings.keywords.placeholder")}
-                className="h-11 rounded-2xl border-none bg-muted/20 p-4 font-medium shadow-inner ring-1 ring-black/5 focus-visible:ring-primary/30"
+                id="profile-name"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                placeholder={t("app:settings.profile.namePlaceholder")}
+                className={INPUT_CLASS}
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">
-                {t("app:settings.keywords.type")}
+              <Label htmlFor="profile-info" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">
+                {t("app:settings.profile.info")}
               </Label>
-              <Select value={type} onValueChange={(value) => setType(value as KeywordType)}>
+              <Textarea
+                id="profile-info"
+                value={infoFaq}
+                onChange={(event) => setInfoFaq(event.target.value)}
+                placeholder={t("app:settings.profile.infoPlaceholder")}
+                rows={4}
+                className="min-h-24 rounded-2xl border-none bg-muted/20 p-4 font-medium shadow-inner ring-1 ring-black/5 focus-visible:ring-primary/30"
+              />
+              <p className="text-[11px] font-medium text-muted-foreground/50">
+                {t("app:settings.profile.infoHint")}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">
+                {t("app:settings.profile.replyStyle")}
+              </Label>
+              <Select value={replyStyle} onValueChange={(value) => setReplyStyle(value as ReplyTone)}>
                 <SelectTrigger className="h-11 rounded-2xl border-none bg-muted/20 shadow-sm ring-1 ring-black/5">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-none shadow-2xl ring-1 ring-black/5">
-                  {KEYWORD_TYPES.map((option) => (
+                  {REPLY_TONES.map((option) => (
                     <SelectItem key={option.value} value={option.value} className="rounded-xl">
                       {t(option.labelKey)}
                     </SelectItem>
@@ -235,301 +233,187 @@ function KeywordsSection() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
-          <Button
-            type="submit"
-            disabled={createKeyword.isPending}
-            className="h-11 gap-2 rounded-2xl font-bold shadow-md shadow-primary/20 transition-all hover:scale-[1.02]"
-          >
-            <Plus className="h-4 w-4" /> {t("app:settings.keywords.add")}
-          </Button>
-        </form>
-
-        <Separator className="bg-border/20" />
-
-        {keywords.isPending ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-12 w-full rounded-2xl" />
-            ))}
-          </div>
-        ) : keywords.isError ? (
-          <Alert variant="destructive" className="rounded-2xl border-none shadow-sm">
-            <AlertTitle>{t("app:settings.keywords.loadError")}</AlertTitle>
-            <AlertDescription>
-              {errorMessage(keywords.error, t("app:settings.keywords.loadErrorBody"))}
-            </AlertDescription>
-          </Alert>
-        ) : keywordItems.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[1.5rem] bg-muted/50 text-muted-foreground/20">
-              <Hash className="h-6 w-6" />
-            </div>
-            <p className="text-[11px] font-bold text-muted-foreground/30 uppercase tracking-wider">
-              {t("app:settings.keywords.empty")}
-            </p>
-          </div>
-        ) : (
-          <ul className="space-y-2">
-            {keywordItems.map((keyword) => (
-              <li
-                key={keyword.id}
-                className="group flex items-center justify-between gap-3 rounded-2xl bg-muted/10 p-3 border border-border/10 transition-all hover:bg-muted/20"
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30">
+                {t("app:settings.profile.autoReplyMode")}
+              </Label>
+              <Select
+                value={autoReplyMode}
+                onValueChange={(value) => setAutoReplyMode(value as AutoReplyMode)}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="truncate text-[13px] font-bold text-foreground/70">
-                    {keyword.term}
-                  </span>
-                  <Badge
-                    variant="outline"
-                    className="rounded-lg border-none bg-background px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-none text-muted-foreground/50"
-                  >
-                    {t(`common:${KEYWORD_TYPE_KEYS[keyword.type]}`)}
-                  </Badge>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-xl transition-all hover:bg-red-500/10 hover:text-red-600"
-                  aria-label={t("app:settings.keywords.deleteAria", { term: keyword.term })}
-                  disabled={deleteKeyword.isPending && deleteKeyword.variables === keyword.id}
-                  onClick={() => deleteKeyword.mutate(keyword.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </li>
-            ))}
-          </ul>
+                <SelectTrigger className="h-11 rounded-2xl border-none bg-muted/20 shadow-sm ring-1 ring-black/5">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl border-none shadow-2xl ring-1 ring-black/5">
+                  {AUTO_REPLY_MODES.map((option) => (
+                    <SelectItem key={option.value} value={option.value} className="rounded-xl">
+                      {t(option.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] font-medium text-muted-foreground/50">
+                {t("app:settings.profile.autoReplyHint")}
+              </p>
+            </div>
+            <Button
+              type="submit"
+              disabled={saveProfile.isPending}
+              className="h-11 gap-2 rounded-2xl font-bold shadow-md shadow-primary/20 transition-all hover:scale-[1.02]"
+            >
+              <Sparkles className="h-4 w-4" />
+              {saveProfile.isPending ? t("app:settings.profile.saving") : t("app:settings.profile.save")}
+            </Button>
+          </form>
         )}
       </CardContent>
     </Card>
   );
 }
 
-/* ---------- Sources ---------- */
+/* ---------- Instagram connection ---------- */
 
-function SourcesSection() {
+function InstagramSection() {
   const { t } = useTranslation(["app", "common"]);
   const queryClient = useQueryClient();
-  const [type, setType] = useState<SourceType>("csv");
-  const [feedUrls, setFeedUrls] = useState("");
 
-  const sources = useQuery({ queryKey: ["sources"], queryFn: () => api.sources() });
-  const sourceItems = sources.data ?? [];
-
-  /** Source types come back as API values; the UI shows the translated label. */
-  const sourceTypeLabel = (value: string): string => {
-    const key = SOURCE_KEYS[value as keyof typeof SOURCE_KEYS];
-    return key ? t(`common:${key}`) : value;
-  };
-
-  const describeSource = (source: Source): string => {
-    const state = source.enabled ? t("common:labels.enabled") : t("common:labels.disabled");
-    if (source.type === "rss") {
-      const feeds = source.config_json?.["feeds"];
-      const count = Array.isArray(feeds) ? feeds.length : 0;
-      return count > 0
-        ? t("app:settings.sources.feedSummary", { count, state })
-        : t("app:settings.sources.noFeeds");
-    }
-    return state;
-  };
-
-  const createSource = useMutation({
-    mutationFn: (input: { type: SourceType; config_json?: Record<string, unknown> }) =>
-      api.createSource(input),
-    onSuccess: async () => {
-      setFeedUrls("");
-      await queryClient.invalidateQueries({ queryKey: ["sources"] });
-      toast.success(t("app:settings.sources.added"));
-    },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.sources.addFailed"))),
+  const status = useQuery({
+    queryKey: ["instagram-status"],
+    queryFn: () => api.instagramStatus(),
   });
 
-  const syncSource = useMutation({
-    mutationFn: (id: number) => api.syncSource(id),
+  const connect = useMutation({
+    mutationFn: () => api.instagramConnect(),
+    onSuccess: (result) => {
+      window.location.href = result.url;
+    },
+    onError: (error) => toast.error(errorMessage(error, t("app:settings.instagram.connectFailed"))),
+  });
+
+  const sync = useMutation({
+    mutationFn: () => api.instagramSync(),
     onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: ["sources"] });
       await queryClient.invalidateQueries({ queryKey: ["mentions"] });
+      await queryClient.invalidateQueries({ queryKey: ["weekly-summary"] });
       toast.success(
-        result.mentions_created > 0
-          ? t("app:settings.sources.pulled", { count: result.mentions_created })
-          : t("app:settings.sources.noNew"),
+        result.imported > 0
+          ? t("app:settings.instagram.synced", { imported: result.imported })
+          : t("app:settings.instagram.noNew"),
       );
     },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.sources.syncFailed"))),
+    onError: (error) => toast.error(errorMessage(error, t("app:settings.instagram.syncFailed"))),
   });
 
-  const updateSource = useMutation({
-    mutationFn: (input: { id: number; enabled: boolean }) =>
-      api.updateSource(input.id, { enabled: input.enabled }),
+  const disconnect = useMutation({
+    mutationFn: () => api.instagramDisconnect(),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["sources"] });
+      await queryClient.invalidateQueries({ queryKey: ["instagram-status"] });
     },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.sources.updateFailed"))),
+    onError: (error) =>
+      toast.error(errorMessage(error, t("app:settings.instagram.disconnectFailed"))),
   });
 
-  const deleteSource = useMutation({
-    mutationFn: (id: number) => api.deleteSource(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["sources"] });
-      toast.success(t("app:settings.sources.removed"));
-    },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.sources.removeFailed"))),
-  });
-
-  function addSource() {
-    if (type !== "rss") {
-      createSource.mutate({ type });
-      return;
-    }
-    const feeds = feedUrls
-      .split(/[\s,]+/)
-      .map((url) => url.trim())
-      .filter((url) => url.length > 0);
-    if (feeds.length === 0) {
-      toast.error(t("app:settings.sources.addFeed"));
-      return;
-    }
-    createSource.mutate({ type, config_json: { feeds } });
-  }
+  const data = status.data;
+  const connected = Boolean(data?.connected);
 
   return (
     <Card className="rounded-3xl border-none shadow-panel overflow-hidden">
       <CardHeader className="p-8 pb-4">
         <CardTitle className="flex items-center gap-3 text-lg font-bold">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Radar className="h-5 w-5" />
+            <Instagram className="h-5 w-5" />
           </div>
-          {t("app:settings.sources.title")}
+          {t("app:settings.instagram.title")}
         </CardTitle>
         <CardDescription className="text-sm font-medium">
-          {t("app:settings.sources.subtitle")}
+          {t("app:settings.instagram.subtitle")}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 p-8 pt-4">
-        <div className="flex flex-col gap-4">
-          <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">
-              {t("app:settings.sources.type")}
-            </Label>
-            <Select value={type} onValueChange={(value) => setType(value as SourceType)}>
-              <SelectTrigger className="h-11 rounded-2xl border-none bg-muted/30 shadow-sm ring-1 ring-black/5">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-2xl border-none shadow-2xl ring-1 ring-black/5">
-                {SOURCE_TYPES.map((option) => (
-                  <SelectItem key={option.value} value={option.value} className="rounded-xl">
-                    {t(option.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {type === "rss" ? (
-            <div className="space-y-2">
-              <Label htmlFor="feed-urls" className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">
-                {t("app:settings.sources.feedUrls")}
-              </Label>
-              <Input
-                id="feed-urls"
-                value={feedUrls}
-                onChange={(event) => setFeedUrls(event.target.value)}
-                placeholder="https://example.com/rss, https://news.example.com/feed"
-                className="h-11 rounded-2xl border-none bg-muted/30 p-4 font-medium shadow-inner ring-1 ring-black/5 focus-visible:ring-primary"
-              />
-            </div>
-          ) : null}
-          <Button
-            type="button"
-            disabled={createSource.isPending}
-            onClick={addSource}
-            className="h-11 gap-2 rounded-2xl font-bold shadow-md transition-all hover:scale-[1.02]"
-          >
-            <Plus className="h-4 w-4" /> {t("app:settings.sources.addSource")}
-          </Button>
-        </div>
-
-        <Separator className="bg-black/5" />
-
-        {sources.isPending ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-16 w-full rounded-2xl" />
-            ))}
-          </div>
-        ) : sources.isError ? (
+      <CardContent className="space-y-4 p-8 pt-4">
+        {status.isPending ? (
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        ) : status.isError ? (
           <Alert variant="destructive" className="rounded-2xl border-none shadow-sm">
-            <AlertTitle>{t("app:settings.sources.loadError")}</AlertTitle>
+            <AlertTitle>{t("app:settings.instagram.title")}</AlertTitle>
             <AlertDescription>
-              {errorMessage(sources.error, t("app:settings.sources.loadErrorBody"))}
+              {errorMessage(status.error, t("app:settings.instagram.connectFailed"))}
             </AlertDescription>
           </Alert>
-        ) : sourceItems.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/50 text-muted-foreground/40">
-              <Radar className="h-6 w-6" />
-            </div>
-            <p className="text-sm font-medium text-muted-foreground">
-              {t("app:settings.sources.empty")}
-            </p>
-          </div>
+        ) : !data?.configured ? (
+          <Alert className="rounded-2xl border-none bg-muted/20 shadow-sm">
+            <AlertDescription className="text-sm font-medium text-muted-foreground">
+              {t("app:settings.instagram.notConfigured")}
+            </AlertDescription>
+          </Alert>
         ) : (
-          <ul className="space-y-3">
-            {sourceItems.map((source) => (
-              <li
-                key={source.id}
-                className="group flex flex-col gap-4 rounded-2xl bg-muted/20 p-4 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
+          <>
+            <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/10 p-4 border border-border/10">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/30">
+                  {t("app:settings.instagram.title")}
+                </p>
+                <p className="mt-1.5 truncate text-[13px] font-bold text-foreground/70">
+                  {connected && data.username
+                    ? t("app:settings.instagram.connectedAs", { username: data.username })
+                    : t("app:settings.instagram.notConnected")}
+                </p>
+              </div>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "shrink-0 rounded-lg border-none px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-none",
+                  connected
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted/50 text-muted-foreground/50",
+                )}
               >
-                <div className="flex min-w-0 items-center gap-4">
-                  <Switch
-                    checked={source.enabled}
-                    className="data-[state=checked]:bg-primary"
-                    aria-label={t("app:settings.sources.toggleAria", {
-                      type: sourceTypeLabel(source.type),
-                    })}
-                    onCheckedChange={(checked) =>
-                      updateSource.mutate({ id: source.id, enabled: checked })
-                    }
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground">
-                      {sourceTypeLabel(source.type)}
-                    </p>
-                    <p className="truncate text-[11px] font-medium text-muted-foreground/70">
-                      {describeSource(source)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center justify-end gap-2">
-                  {PULL_SOURCE_TYPES.includes(source.type) ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-9 gap-2 rounded-xl border-none bg-white px-4 font-bold shadow-sm ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-800"
-                      disabled={syncSource.isPending && syncSource.variables === source.id}
-                      onClick={() => syncSource.mutate(source.id)}
-                    >
-                      <RefreshCw className={cn("h-3.5 w-3.5 text-primary", syncSource.isPending && "animate-spin")} />
-                      {t("common:actions.syncNow")}
-                    </Button>
-                  ) : null}
+                {connected
+                  ? t("app:settings.instagram.connected")
+                  : t("app:settings.instagram.notConnected")}
+              </Badge>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {connected ? (
+                <>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 rounded-xl transition-all hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
-                    aria-label={t("app:settings.sources.deleteAria", {
-                      type: sourceTypeLabel(source.type),
-                    })}
-                    disabled={deleteSource.isPending && deleteSource.variables === source.id}
-                    onClick={() => deleteSource.mutate(source.id)}
+                    type="button"
+                    variant="outline"
+                    className="h-11 gap-2 rounded-2xl border-none bg-white px-4 font-bold shadow-sm ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-800"
+                    disabled={sync.isPending}
+                    onClick={() => sync.mutate()}
+                  >
+                    <RefreshCw className={cn("h-4 w-4 text-primary", sync.isPending && "animate-spin")} />
+                    {sync.isPending
+                      ? t("app:settings.instagram.syncing")
+                      : t("app:settings.instagram.sync")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 gap-2 rounded-2xl border-red-200 font-bold text-red-600 transition-all hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-900/20"
+                    disabled={disconnect.isPending}
+                    onClick={() => disconnect.mutate()}
                   >
                     <Trash2 className="h-4 w-4" />
+                    {t("app:settings.instagram.disconnect")}
                   </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  disabled={connect.isPending}
+                  onClick={() => connect.mutate()}
+                  className="h-11 gap-2 rounded-2xl font-bold shadow-md shadow-primary/20 transition-all hover:scale-[1.02]"
+                >
+                  <Instagram className="h-4 w-4" />
+                  {connect.isPending
+                    ? t("app:settings.instagram.connecting")
+                    : t("app:settings.instagram.connect")}
+                </Button>
+              )}
+            </div>
+          </>
         )}
       </CardContent>
     </Card>
@@ -551,94 +435,6 @@ function LanguageSection() {
       </CardHeader>
       <CardContent className="p-8 pt-4">
         <LanguageOptions />
-      </CardContent>
-    </Card>
-  );
-}
-
-/* ---------- Analyzer ---------- */
-
-function AnalyzerSection() {
-  const { t } = useTranslation("app");
-
-  return (
-    <Card className="rounded-3xl border-none shadow-panel overflow-hidden">
-      <CardHeader className="p-8 pb-4">
-        <CardTitle className="flex items-center gap-3 text-lg font-bold">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Radar className="h-5 w-5" />
-          </div>
-          {t("settings.analyzer.title")}
-          <Badge className="ml-2 rounded-lg bg-primary/10 px-2 py-0.5 font-mono text-[9px] font-bold text-primary">
-            {t("settings.analyzer.tag")}
-          </Badge>
-        </CardTitle>
-        <CardDescription className="text-sm font-medium">
-          {t("settings.analyzer.subtitle")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4 p-8 pt-4 text-sm font-medium leading-relaxed text-muted-foreground/80">
-        <Trans
-          ns="app"
-          i18nKey="settings.analyzer.body1"
-          components={{ bold: <span className="font-bold text-foreground" /> }}
-        />
-        <Trans
-          ns="app"
-          i18nKey="settings.analyzer.body2"
-          components={{
-            code: (
-              <code className="rounded-lg bg-muted px-1.5 py-0.5 font-mono text-[11px] font-bold text-foreground" />
-            ),
-          }}
-        />
-      </CardContent>
-    </Card>
-  );
-}
-
-/* ---------- Alert thresholds ---------- */
-
-function ThresholdsSection() {
-  const { t } = useTranslation("app");
-
-  const rows = [
-    { labelKey: "settings.thresholds.spikeMultiplier", valueKey: "settings.thresholds.spikeValue" },
-    { labelKey: "settings.thresholds.alertCooldown", valueKey: "settings.thresholds.cooldownValue" },
-    {
-      labelKey: "settings.thresholds.priorityWeights",
-      valueKey: "settings.thresholds.weightsValue",
-    },
-  ] as const;
-
-  return (
-    <Card className="rounded-3xl border-none shadow-panel overflow-hidden">
-      <CardHeader className="p-8 pb-4">
-        <CardTitle className="flex items-center gap-3 text-lg font-bold">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Gauge className="h-5 w-5" />
-          </div>
-          {t("settings.thresholds.title")}
-        </CardTitle>
-        <CardDescription className="text-sm font-medium">
-          {t("settings.thresholds.subtitle")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2 p-8 pt-4">
-        {rows.map((row) => (
-          <div
-            key={row.labelKey}
-            className="flex items-center justify-between gap-4 rounded-2xl bg-muted/20 px-5 py-3 transition-colors hover:bg-muted/30"
-          >
-            <span className="text-sm font-bold text-muted-foreground/70">{t(row.labelKey)}</span>
-            <span className="text-numeric text-sm font-black text-foreground">
-              {t(row.valueKey)}
-            </span>
-          </div>
-        ))}
-        <p className="px-2 pt-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/50">
-          {t("settings.thresholds.readOnly")}
-        </p>
       </CardContent>
     </Card>
   );

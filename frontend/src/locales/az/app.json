@@ -59,6 +59,30 @@
       "subtitle": "İlk növbədə diqqət tələb edən söhbətlər.",
       "empty": "Hazırda yüksək prioritetli hadisə qrupu yoxdur — sakit və rahatdır."
     },
+    "weekly": {
+      "title": "Həftəlik AI xülasəsi",
+      "subtitle": "Son {{days}} gün ərzində nələr baş verdi.",
+      "empty": "Hələ xülasə yoxdur — əvvəlcə bir neçə qeyd əlavə edin.",
+      "unanswered": "Cavabsız",
+      "topTopic": "Ən çox mövzu",
+      "errorTitle": "Həftəlik xülasəni yükləyə bilmədik",
+      "errorBody": "Həftəlik xülasə hazırda əlçatan deyil."
+    },
+    "instagram": {
+      "bannerTitle": "Instagram hesabını qoş",
+      "bannerBody": "Şərhləri avtomatik sinxronlaşdır və AI cavabları sənin üçün yazsın.",
+      "connect": "Instagram qoş",
+      "connecting": "Qoşulur…",
+      "connectFailed": "Instagram bağlantısı başladılmadı",
+      "sync": "Instagram sinxronlaşdır",
+      "syncing": "Sinxronlaşır…",
+      "syncFailed": "Instagram sinxronlaşdırıla bilmədi",
+      "synced": "{{imported}} yeni şərh idxal edildi",
+      "noNew": "Yeni şərh yoxdur",
+      "connected": "Instagram qoşulub",
+      "connectedAs": "@{{username}} qoşulub",
+      "uploadScreenshot": "Ekran görüntüsü yüklə"
+    },
     "addMentions": "Qeyd əlavə et"
   },
   "mentions": {
@@ -66,10 +90,10 @@
     "subtitle": "Yeni qeydlər əlavə edin və brendiniz haqqında topladığımız hər şeyi araşdırın.",
     "add": {
       "title": "Qeyd əlavə et",
-      "subtitle": "Bir qeyd yerləşdirin və ya CSV ixracı yükləyin.",
+      "subtitle": "Bir qeyd yerləşdirin və ya ekran görüntüsü yükləyin.",
       "tabs": {
         "paste": "Qeyd yerləşdir",
-        "csv": "CSV yüklə"
+        "screenshot": "Ekran görüntüsü yüklə"
       },
       "textLabel": "Qeydin mətni",
       "textPlaceholder": "Müştəri nə dedi?",
@@ -78,11 +102,14 @@
       "followersLabel": "Müəllifin izləyici sayı (istəyə bağlı)",
       "submit": "Qeyd əlavə et",
       "submitting": "Əlavə olunur…",
-      "csvLabel": "CSV faylı",
-      "csvHint": "Faylda <code>text</code> sütunu olmalıdır. İstəyə bağlı sütunlar: author, url, created_at.",
-      "upload": "CSV yüklə",
-      "uploading": "Yüklənir…",
-      "importResult": "{{imported}} idxal edildi · {{skipped}} ötürüldü"
+      "screenshotLabel": "Ekran görüntüləri",
+      "screenshotHint": "Wolt, Bolt Food, Google Maps, TikTok və ya WhatsApp ekran görüntülərini əlavə edin — içindəki şərhləri oxuyub əlavə edirik.",
+      "screenshotDrop": "Şəkilləri buraya dartıb buraxın və ya fayl seçin",
+      "screenshotChoose": "Şəkil seç",
+      "screenshotCount": "Seçilmiş şəkillər: {{count}}",
+      "screenshotUpload": "Şərhləri oxu",
+      "screenshotUploading": "Oxunur…",
+      "screenshotResult": "Oxundu {{extracted}} · idxal edildi {{imported}} · ötürüldü {{skipped}}"
     },
     "filters": {
       "sentiment": "Əhval-ruhiyyə",
@@ -93,7 +120,13 @@
       "searchPlaceholder": "Mətndə axtar…",
       "allSentiments": "Bütün əhval-ruhiyyələr",
       "allTopics": "Bütün mövzular",
-      "allPriorities": "Bütün prioritetlər"
+      "allPriorities": "Bütün prioritetlər",
+      "tabs": {
+        "all": "Hamısı",
+        "negative": "Mənfi",
+        "unreplied": "Cavabsız",
+        "spam": "Spam"
+      }
     },
     "feed": {
       "title": "Axın",
@@ -113,6 +146,18 @@
     },
     "complaintBadge": "Şikayət",
     "empty": "Bu filtrlərə uyğun qeyd yoxdur.",
+    "reply": {
+      "title": "Cavab",
+      "placeholder": "Cavab yazın və ya yaradın…",
+      "generate": "Cavab yarat",
+      "generating": "Yaradılır…",
+      "suggested": "Təklif olunan cavab",
+      "winback": "Üzr istə / endirim təklif et",
+      "unreplied": "Cavabsız",
+      "replied": "Cavablandırılıb",
+      "autoReplied": "Avto-cavab",
+      "engine": "{{engine}} tərəfindən yaradıldı"
+    },
     "errors": {
       "loadTitle": "Qeydləri yükləyə bilmədik",
       "loadBody": "Qeydləri yükləyə bilmədik. Filtrləri dəyişməyi və ya səhifəni yeniləməyi yoxlayın."
@@ -124,10 +169,16 @@
       "duplicateBody": "Bu mətn artıq göndərilib.",
       "addFailed": "Qeydi əlavə etmək mümkün olmadı",
       "addFailedBody": "Yenidən cəhd edin.",
-      "csvImported": "CSV idxal edildi",
-      "csvImportedBody": "{{imported}} idxal edildi · {{skipped}} ötürüldü.",
-      "csvFailed": "CSV-ni idxal etmək mümkün olmadı",
-      "csvFailedBody": "Faylı yoxlayıb yenidən cəhd edin."
+      "screenshotImported": "Ekran görüntüləri əlavə edildi",
+      "screenshotImportedBody": "Oxundu {{extracted}} · idxal edildi {{imported}}.",
+      "screenshotFailed": "Ekran görüntülərini oxumaq mümkün olmadı",
+      "screenshotFailedBody": "Daha aydın şəkil sınayın və yenidən cəhd edin.",
+      "replySent": "Cavab yadda saxlanıldı",
+      "replySentBody": "Cavab bu qeyd üçün qeydə alındı.",
+      "replyFailed": "Cavabı yadda saxlamaq mümkün olmadı",
+      "draftFailed": "Cavab yaratmaq mümkün olmadı",
+      "copied": "Cavab kopyalandı",
+      "copyFailed": "Mübadilə buferinə kopyalamaq mümkün olmadı"
     }
   },
   "threads": {
@@ -257,6 +308,45 @@
       "alertEmail": "Xəbərdarlıq e-poçtu",
       "webhook": "Webhook URL",
       "notSet": "Təyin edilməyib"
+    },
+    "profile": {
+      "title": "Biznes profili",
+      "subtitle": "AI-a biznesiniz haqqında məlumat verin ki, cavablar faktlarınıza və tonunuza uyğun olsun.",
+      "name": "Biznesin adı",
+      "namePlaceholder": "məs. Sunrise Cafe",
+      "info": "Biznes məlumatı və FAQ",
+      "infoHint": "İş saatları, çatdırılma imkanı, qaydalar — AI-ın cavab verərkən bilməli olduğu hər şey.",
+      "infoPlaceholder": "məs. B.e.–Ş. 9:00–22:00 açıqdır. Şəhər daxilində çatdırılırıq. 14 gün ərzində pulsuz qaytarma.",
+      "replyStyle": "Cavab tərzi",
+      "autoReplyMode": "Avto-cavab rejimi",
+      "autoReplyHint": "AI sinxronlaşan Instagram şərhlərinə avtomatik necə cavab verir.",
+      "save": "Profili yadda saxla",
+      "saving": "Yadda saxlanılır…",
+      "saved": "Profil yadda saxlanıldı",
+      "saveFailed": "Profilinizi yadda saxlamaq mümkün olmadı",
+      "loadError": "Biznes profilinizi yükləyə bilmədik"
+    },
+    "instagram": {
+      "title": "Instagram",
+      "subtitle": "Şərhləri sinxronlaşdırmaq və birbaşa cavab vermək üçün Instagram biznes hesabınızı qoşun.",
+      "connected": "Qoşulub",
+      "notConnected": "Qoşulmayıb",
+      "notConfigured": "Instagram hələ serverdə konfiqurasiya edilməyib.",
+      "connectedAs": "{{username}} kimi qoşulub",
+      "connect": "Instagram-ı qoş",
+      "connecting": "Instagram açılır…",
+      "sync": "Şərhləri sinxronlaşdır",
+      "syncing": "Sinxronlaşdırılır…",
+      "disconnect": "Ayır",
+      "synced": "{{imported}} şərh idxal edildi",
+      "noNew": "Yeni şərh tapılmadı",
+      "connectedToast": "Instagram qoşuldu",
+      "syncFailed": "Şərhləri sinxronlaşdırmaq mümkün olmadı",
+      "connectFailed": "Instagram-ı qoşmaq mümkün olmadı",
+      "disconnectFailed": "Instagram-ı ayırmaq mümkün olmadı",
+      "denied": "Instagram qoşulması ləğv edildi.",
+      "error": "Instagram qoşulması alınmadı. Yenidən cəhd edin.",
+      "noAccount": "Həmin girişdə Instagram biznes hesabı tapılmadı."
     },
     "keywords": {
       "title": "Açar sözlər",

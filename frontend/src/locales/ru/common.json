@@ -77,6 +77,10 @@
     "dismiss": "Скрыть",
     "add": "Добавить",
     "copy": "Копировать",
+    "send": "Отправить",
+    "regenerate": "Сгенерировать заново",
+    "connect": "Подключить",
+    "disconnect": "Отключить",
     "clearFilters": "Сбросить фильтры",
     "syncNow": "Синхронизировать",
     "delete": "Удалить",
@@ -162,7 +166,8 @@
       "strongly_negative": "Резко негативная",
       "negative": "Негативная",
       "neutral": "Нейтральная",
-      "positive": "Позитивная"
+      "positive": "Позитивная",
+      "spam": "Спам"
     },
     "priority": {
       "Low": "Низкий",
@@ -190,7 +195,19 @@
       "manual": "Добавлено вручную",
       "reddit": "Reddit",
       "rss": "RSS-лента",
-      "demo": "Демо-данные"
+      "demo": "Демо-данные",
+      "screenshot": "Скриншот",
+      "instagram": "Instagram"
+    },
+    "replyTone": {
+      "friendly": "Дружелюбный",
+      "formal": "Официальный",
+      "short": "Короткий"
+    },
+    "autoReply": {
+      "manual": "Ручное подтверждение",
+      "positive": "Автоответ на позитивные и вопросы",
+      "auto": "Полный автопилот (все отзывы)"
     },
     "keywordType": {
       "brand": "Бренд",

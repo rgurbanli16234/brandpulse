@@ -33,6 +33,7 @@ const SENTIMENT_TONE: Record<SentimentLabel, string> = {
   neutral: "text-muted-foreground",
   negative: "text-risk-high",
   strongly_negative: "text-risk-critical",
+  spam: "text-muted-foreground",
 };
 
 function PlaygroundPage() {

@@ -14,6 +14,7 @@ export const SENTIMENT_KEYS = {
   negative: "enums.sentiment.negative",
   neutral: "enums.sentiment.neutral",
   positive: "enums.sentiment.positive",
+  spam: "enums.sentiment.spam",
 } as const;
 
 export const PRIORITY_KEYS = {
@@ -35,6 +36,22 @@ export const SOURCE_KEYS = {
   reddit: "enums.source.reddit",
   rss: "enums.source.rss",
   demo: "enums.source.demo",
+  screenshot: "enums.source.screenshot",
+  instagram: "enums.source.instagram",
+} as const;
+
+/** Reply tone values the backend accepts when drafting a reply. */
+export const REPLY_TONE_KEYS = {
+  friendly: "enums.replyTone.friendly",
+  formal: "enums.replyTone.formal",
+  short: "enums.replyTone.short",
+} as const;
+
+/** How Instagram comments are auto-answered during sync. */
+export const AUTO_REPLY_MODE_KEYS = {
+  manual: "enums.autoReply.manual",
+  positive: "enums.autoReply.positive",
+  auto: "enums.autoReply.auto",
 } as const;
 
 export const KEYWORD_TYPE_KEYS = {

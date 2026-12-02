@@ -143,11 +143,31 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 /* ---------- Types (mirror the backend schemas) ---------- */
 
-export type SentimentLabel = "strongly_negative" | "negative" | "neutral" | "positive";
+export type SentimentLabel =
+  | "strongly_negative"
+  | "negative"
+  | "neutral"
+  | "positive"
+  | "spam";
 export type PriorityTier = "Low" | "Medium" | "High" | "Critical";
 export type ThreadStatus = "open" | "investigating" | "resolved";
 export type KeywordType = "brand" | "product" | "executive" | "typo" | "competitor";
-export type SourceType = "csv" | "manual" | "reddit" | "rss" | "demo";
+export type SourceType =
+  | "csv"
+  | "manual"
+  | "reddit"
+  | "rss"
+  | "demo"
+  | "screenshot"
+  | "instagram";
+/** Reply tone used when drafting AI replies for a business. */
+export type ReplyTone = "friendly" | "formal" | "short";
+/**
+ * How Instagram comments are answered during sync:
+ * `manual` (draft only), `positive` (auto-reply to positive + FAQ questions),
+ * `auto` (auto-reply to every non-spam comment).
+ */
+export type AutoReplyMode = "manual" | "positive" | "auto";
 
 export interface User {
   id: number;
@@ -187,6 +207,11 @@ export interface Mention {
   thread_id: number | null;
   priority_score: number | null;
   priority_tier: PriorityTier | null;
+  /** Latest reply recorded for this mention, if any (used to show "replied" state). */
+  reply_text: string | null;
+  reply_sent: boolean;
+  /** True when that reply was posted automatically by the sync auto-reply rules. */
+  reply_auto: boolean;
 }
 
 export interface ScoreBreakdown {
@@ -301,6 +326,69 @@ export interface CsvUploadResult {
   pipeline: Record<string, number>;
 }
 
+export interface ScreenshotUploadResult {
+  imported: number;
+  skipped: number;
+  extracted: number;
+  pipeline: Record<string, number>;
+}
+
+export interface WeeklySummary {
+  days: number;
+  total: number;
+  complaints: number;
+  unanswered: number;
+  distribution: Record<string, number>;
+  top_topic: string | null;
+  ai_summary: string | null;
+}
+
+export interface BusinessProfile {
+  business_name: string;
+  display_name: string | null;
+  info_faq: string | null;
+  reply_style: ReplyTone;
+  auto_reply_mode: AutoReplyMode;
+}
+
+export interface ReplyDraft {
+  mention_id: number;
+  text: string;
+  tone: string;
+  generated_by: string;
+}
+
+export interface ReplyRecord {
+  id: number;
+  mention_id: number;
+  text: string;
+  tone: string;
+  channel: string;
+  sent: boolean;
+  created_at: string;
+}
+
+export interface ReplySendResult {
+  sent: boolean;
+  reply: ReplyRecord;
+}
+
+export interface InstagramStatus {
+  configured: boolean;
+  connected: boolean;
+  username: string | null;
+  account_id: string | null;
+  connected_at: string | null;
+}
+
+export interface InstagramSyncResult {
+  imported: number;
+  skipped: number;
+  /** Number of comments answered automatically during this sync. */
+  auto_replied: number;
+  pipeline: Record<string, number>;
+}
+
 export interface ManualMentionInput {
   text: string;
   author?: string | null;
@@ -372,6 +460,8 @@ export const api = {
     topic?: string;
     tier?: string;
     complaint_only?: boolean;
+    negative?: boolean;
+    unreplied?: boolean;
     q?: string;
     limit?: number;
     offset?: number;
@@ -387,6 +477,57 @@ export const api = {
     const formData = new FormData();
     formData.append("file", file);
     return request("/mentions/upload-csv", { method: "POST", formData });
+  },
+
+  /** Read comments out of one or more screenshots (Groq Vision) and analyze them. */
+  uploadScreenshot(files: File[]): Promise<ScreenshotUploadResult> {
+    const formData = new FormData();
+    for (const file of files) formData.append("files", file);
+    return request("/mentions/upload-screenshot", { method: "POST", formData });
+  },
+
+  /** Generate a reply draft for one mention (not stored). */
+  draftReply(input: { mention_id: number; tone?: ReplyTone; winback?: boolean }): Promise<ReplyDraft> {
+    return request("/replies/draft", { method: "POST", body: input });
+  },
+
+  /** Store the (possibly edited) reply and push it to Instagram when possible. */
+  sendReply(input: { mention_id: number; text: string }): Promise<ReplySendResult> {
+    return request("/replies/send", { method: "POST", body: input });
+  },
+
+  businessProfile(): Promise<BusinessProfile> {
+    return request("/business/profile");
+  },
+
+  updateBusinessProfile(input: {
+    display_name?: string | null;
+    info_faq?: string | null;
+    reply_style: ReplyTone;
+    auto_reply_mode: AutoReplyMode;
+  }): Promise<BusinessProfile> {
+    return request("/business/profile", { method: "PUT", body: input });
+  },
+
+  instagramStatus(): Promise<InstagramStatus> {
+    return request("/social/instagram/status");
+  },
+
+  /** Returns the Meta OAuth URL the browser should open to connect Instagram. */
+  instagramConnect(): Promise<{ url: string }> {
+    return request("/social/instagram/connect");
+  },
+
+  instagramSync(): Promise<InstagramSyncResult> {
+    return request("/social/instagram/sync", { method: "POST" });
+  },
+
+  instagramDisconnect(): Promise<void> {
+    return request("/social/instagram", { method: "DELETE" });
+  },
+
+  weeklySummary(days = 7, lang = "en"): Promise<WeeklySummary> {
+    return request("/analytics/weekly-summary", { query: { days, lang } });
   },
 
   threads(filters: { status?: string; tier?: string; limit?: number } = {}): Promise<Thread[]> {

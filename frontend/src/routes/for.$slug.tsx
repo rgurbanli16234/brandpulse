@@ -40,6 +40,7 @@ const SENTIMENT_BADGE: Record<SentimentLabel, string> = {
   neutral: "border-border bg-secondary-tint text-muted-foreground",
   negative: "border-risk-high/40 bg-risk-high/15 text-risk-high",
   strongly_negative: "border-risk-critical/40 bg-risk-critical/15 text-risk-critical",
+  spam: "border-border bg-secondary-tint text-muted-foreground",
 };
 
 const LANG_BADGE: Record<"EN" | "AZ" | "RU", string> = {

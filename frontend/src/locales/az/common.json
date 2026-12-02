@@ -77,6 +77,10 @@
     "dismiss": "Bağla",
     "add": "Əlavə et",
     "copy": "Kopyala",
+    "send": "Göndər",
+    "regenerate": "Yenidən yarat",
+    "connect": "Qoş",
+    "disconnect": "Ayır",
     "clearFilters": "Filtrləri təmizlə",
     "syncNow": "İndi sinxronlaşdır",
     "delete": "Sil",
@@ -150,7 +154,8 @@
       "strongly_negative": "Kəskin mənfi",
       "negative": "Mənfi",
       "neutral": "Neytral",
-      "positive": "Müsbət"
+      "positive": "Müsbət",
+      "spam": "Spam"
     },
     "priority": {
       "Low": "Aşağı",
@@ -178,7 +183,19 @@
       "manual": "Əl ilə daxiletmə",
       "reddit": "Reddit",
       "rss": "RSS lenti",
-      "demo": "Demo məlumat"
+      "demo": "Demo məlumat",
+      "screenshot": "Ekran görüntüsü",
+      "instagram": "Instagram"
+    },
+    "replyTone": {
+      "friendly": "Samimi",
+      "formal": "Rəsmi",
+      "short": "Qısa"
+    },
+    "autoReply": {
+      "manual": "Manual təsdiq",
+      "positive": "Müsbət rəylərə və suallara avto-cavab",
+      "auto": "Tam avtopilot (bütün rəylər)"
     },
     "keywordType": {
       "brand": "Brend",
