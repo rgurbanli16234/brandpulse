@@ -130,7 +130,11 @@ class Settings(BaseSettings):
     # Tried automatically when the primary chat model is unavailable (e.g. a
     # retired model returning 404), so a bad model name never disables the AI.
     groq_fallback_model: str = "openai/gpt-oss-20b"
-    groq_vision_model: str = "llama-3.2-11b-vision-preview"
+    # Multimodal model used to read review screenshots (no Tesseract in the image).
+    # Groq decommissioned the Llama 3.2 vision models and the Llama 4 vision models
+    # are not available on every account; qwen is the active multimodal model that
+    # accepts an image + JSON mode. Confirm with GET /openai/v1/models.
+    groq_vision_model: str = "qwen/qwen3.8-27b"
     groq_timeout_seconds: float = 20.0
     # Maximum size of a single screenshot upload.
     screenshot_max_bytes: int = 8 * 1024 * 1024  # 8 MB

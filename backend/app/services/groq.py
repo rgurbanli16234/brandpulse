@@ -166,12 +166,26 @@ def _chat(
 
 
 def _loads(content: str | None) -> dict | None:
+    """Parse a model JSON reply, tolerating ```json fences and surrounding prose."""
     if not content:
         return None
+    text = content.strip()
+    if text.startswith("```"):
+        text = text[3:]
+        if text[:4].lower() == "json":
+            text = text[4:]
+        text = text.strip().rstrip("`").strip()
     try:
-        parsed = json.loads(content)
+        parsed = json.loads(text)
     except (ValueError, TypeError):
-        return None
+        # Fall back to the outermost {...} block when the model wrapped the JSON.
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end <= start:
+            return None
+        try:
+            parsed = json.loads(text[start : end + 1])
+        except (ValueError, TypeError):
+            return None
     return parsed if isinstance(parsed, dict) else None
 
 
