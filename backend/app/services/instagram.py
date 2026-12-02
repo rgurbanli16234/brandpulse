@@ -83,6 +83,11 @@ def oauth_url(state: str) -> str | None:
         "response_type": "code",
         "scope": SCOPES,
     }
+    # Facebook Login for Business (Unified login) requires the configuration id in the
+    # dialog URL; without it Meta shows "Facebook Login is currently unavailable".
+    config_id = (settings.meta_login_config_id or "").strip()
+    if config_id:
+        params["config_id"] = config_id
     return _OAUTH_DIALOG.format(version=settings.meta_graph_version) + "?" + urlencode(params)
 
 
