@@ -12,7 +12,7 @@ import logging
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -166,6 +166,37 @@ def assert_database_location() -> None:
     )
 
 
+# Columns added after the app's first release. ``create_all`` only creates *missing
+# tables, so a column added to an existing table must be applied explicitly (this
+# project intentionally ships no Alembic migrations). Each entry is
+# ``(table, column, ddl_type, default_sql)``.
+_ADDED_COLUMNS: tuple[tuple[str, str, str, str], ...] = (
+    ("business_profiles", "auto_reply_mode", "VARCHAR(20)", "'manual'"),
+    ("mention_replies", "auto_sent", "BOOLEAN", "false"),
+)
+
+
+def run_schema_upgrades() -> None:
+    """Add any column introduced after a database was first provisioned.
+
+    Safe on every boot and on both SQLite and PostgreSQL: a column is only added
+    when it is genuinely missing, so existing accounts and data are preserved.
+    """
+    inspector = inspect(engine)
+    for table, column, ddl_type, default in _ADDED_COLUMNS:
+        try:
+            existing = {col["name"] for col in inspector.get_columns(table)}
+        except Exception:  # table not created yet -> create_all already covers it
+            continue
+        if column in existing:
+            continue
+        with engine.begin() as connection:
+            connection.execute(
+                text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl_type} DEFAULT {default}")
+            )
+        logger.info("Schema upgrade applied: added %s.%s", table, column)
+
+
 def init_db() -> None:
     """Create the database directory and tables if they do not exist."""
     assert_database_location()
@@ -178,6 +209,7 @@ def init_db() -> None:
     from . import models  # noqa: F401  (ensure models are imported before create_all)
 
     Base.metadata.create_all(bind=engine)
+    run_schema_upgrades()
 
 
 def dispose_engine() -> None:

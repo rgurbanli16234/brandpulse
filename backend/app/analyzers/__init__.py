@@ -1,5 +1,6 @@
-"""Analyzer factory. Defaults to the rules analyzer; ``ANALYZER=hf`` selects the
-optional Hugging Face model with automatic fallback to rules."""
+"""Analyzer factory. Defaults to the rules analyzer; ``ANALYZER=groq`` selects the
+Groq AI analyzer (with automatic fallback to rules) and ``ANALYZER=hf`` the
+optional Hugging Face model."""
 
 from __future__ import annotations
 
@@ -19,6 +20,12 @@ __all__ = ["AnalysisResult", "Analyzer", "RuleAnalyzer", "SENTIMENT_LABELS", "TO
 def get_analyzer() -> Analyzer:
     """Return the configured analyzer (cached)."""
     settings = get_settings()
+    if settings.analyzer == "groq":
+        if settings.groq_enabled:
+            from .groq import GroqAnalyzer
+
+            return GroqAnalyzer()
+        logger.warning("ANALYZER=groq but GROQ_API_KEY is unset; using rules analyzer.")
     if settings.analyzer == "hf":
         try:
             from .hf import HfAnalyzer

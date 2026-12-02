@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..analyzers import get_analyzer
+from ..analyzers.base import AnalysisResult
 from ..models import Business, Mention, as_utc, utcnow
 from .alerts import create_alerts
 from .clustering import cluster_new_complaints
@@ -36,8 +37,13 @@ def add_mention(
     engagement: int = 0,
     external_id: str | None = None,
     language: str | None = None,
+    analysis: AnalysisResult | None = None,
 ) -> Mention | None:
-    """Analyze and store a mention. Returns None when it is a duplicate."""
+    """Analyze and store a mention. Returns None when it is a duplicate.
+
+    ``analysis`` may be supplied by callers that already classified the text in a
+    batch (e.g. the screenshot reader), avoiding a second analyzer round-trip.
+    """
     text = " ".join((text or "").split())
     if not text:
         return None
@@ -53,7 +59,7 @@ def add_mention(
     if db.scalar(select(Mention).where(Mention.business_id == business_id, Mention.content_hash == digest)):
         return None
 
-    result = get_analyzer().analyze(text)
+    result = analysis or get_analyzer().analyze(text)
     mention = Mention(
         business_id=business_id,
         source=source,

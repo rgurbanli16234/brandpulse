@@ -10,11 +10,18 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..analyzers import get_analyzer
 from ..config import get_settings
 from ..db import get_db
 from ..errors import api_error
-from ..models import Mention, User
-from ..schemas.mention import CsvUploadOut, ManualMentionIn, MentionOut
+from ..models import Mention, MentionReply, User
+from ..schemas.mention import (
+    CsvUploadOut,
+    ManualMentionIn,
+    MentionOut,
+    ScreenshotUploadOut,
+)
+from ..services import groq
 from ..services.ingest_guard import IngestBusyError, exclusive_ingest
 from ..services.pipeline import add_mention, run_pipeline
 from .deps import get_current_user
@@ -61,7 +68,13 @@ def _mention_limit_errors(current: int, limit: int) -> HTTPException:
     )
 
 
-def _read_limited(file: UploadFile, max_bytes: int) -> bytes:
+def _read_limited(
+    file: UploadFile,
+    max_bytes: int,
+    *,
+    code: str = "csv_too_large",
+    label: str = "CSV",
+) -> bytes:
     """Read an upload in chunks, rejecting anything over ``max_bytes``.
 
     Synchronous on purpose: ``upload_csv`` is a plain ``def`` endpoint, so the whole
@@ -78,8 +91,8 @@ def _read_limited(file: UploadFile, max_bytes: int) -> bytes:
         if total > max_bytes:
             raise api_error(
                 status.HTTP_413_CONTENT_TOO_LARGE,
-                "csv_too_large",
-                f"CSV is larger than the {max_bytes // (1024 * 1024)} MB limit.",
+                code,
+                f"{label} is larger than the {max_bytes // (1024 * 1024)} MB limit.",
             )
         chunks.append(chunk)
     return b"".join(chunks)
@@ -187,6 +200,95 @@ def upload_csv(
         raise api_error(status.HTTP_409_CONFLICT, "ingest_busy", _BUSY_MESSAGE) from None
 
 
+def _analyze_batch(texts: list[str]):
+    """Classify many comments at once when the analyzer supports batching."""
+    analyzer = get_analyzer()
+    batch = getattr(analyzer, "analyze_batch", None)
+    if callable(batch):
+        return batch(texts)
+    return [analyzer.analyze(text) for text in texts]
+
+
+def _import_screenshots(files: list[UploadFile], user: User, db: Session) -> ScreenshotUploadOut:
+    settings = get_settings()
+    if not groq.is_enabled():
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "vision_unavailable",
+            "Screenshot reading requires GROQ_API_KEY to be configured.",
+        )
+    if not files:
+        raise api_error(status.HTTP_400_BAD_REQUEST, "no_files", "Upload at least one image.")
+
+    extracted: list[dict] = []
+    for upload in files:
+        raw = _read_limited(
+            upload,
+            settings.screenshot_max_bytes,
+            code="screenshot_too_large",
+            label="Screenshot",
+        )
+        comments = groq.extract_comments(raw, upload.content_type or "image/png")
+        if comments is None:
+            raise api_error(
+                status.HTTP_502_BAD_GATEWAY,
+                "vision_failed",
+                "Could not read text from the screenshot. Please try a clearer image.",
+            )
+        extracted.extend(comments)
+
+    # Drop empty/garbage lines the vision model may return.
+    extracted = [c for c in extracted if c.get("text")]
+    if not extracted:
+        return ScreenshotUploadOut(imported=0, skipped=0, extracted=0, pipeline={})
+
+    texts = [c["text"] for c in extracted]
+    results = _analyze_batch(texts)
+
+    limit = settings.limit_mentions_per_business
+    current = _mention_count(db, user.business_id)
+    imported = 0
+    skipped = 0
+    for comment, analysis in zip(extracted, results):
+        if current + imported >= limit:
+            raise _mention_limit_errors(current + imported, limit)
+        mention = add_mention(
+            db,
+            user.business_id,
+            text=comment["text"],
+            source="screenshot",
+            author=comment.get("author"),
+            analysis=analysis,
+        )
+        if mention is None:
+            skipped += 1
+        else:
+            imported += 1
+
+    pipeline = run_pipeline(db, user.business_id)
+    return ScreenshotUploadOut(
+        imported=imported, skipped=skipped, extracted=len(extracted), pipeline=pipeline
+    )
+
+
+@router.post("/upload-screenshot", response_model=ScreenshotUploadOut)
+def upload_screenshot(
+    files: list[UploadFile] = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ScreenshotUploadOut:
+    """Read comments out of one or more screenshots (Groq Vision) and analyze them.
+
+    Runs in the threadpool (plain ``def``) so a slow vision call cannot stall the
+    single event loop that serves every other request.
+    """
+    try:
+        with exclusive_ingest():
+            return _import_screenshots(files, user, db)
+    except IngestBusyError:
+        raise api_error(status.HTTP_409_CONFLICT, "ingest_busy", _BUSY_MESSAGE) from None
+
+
 @router.get("", response_model=list[MentionOut])
 def list_mentions(
     user: User = Depends(get_current_user),
@@ -195,22 +297,31 @@ def list_mentions(
     topic: str | None = None,
     tier: str | None = None,
     complaint_only: bool = False,
+    negative: bool = False,
+    unreplied: bool = False,
     date_from: datetime | None = None,
     date_to: datetime | None = None,
     q: str | None = None,
     limit: int = Query(default=50, le=500),
     offset: int = 0,
-) -> list[Mention]:
+) -> list[MentionOut]:
     """List mentions with filters (sentiment, topic, tier, complaint-only, date range, search)."""
     stmt = select(Mention).where(Mention.business_id == user.business_id)
     if sentiment:
         stmt = stmt.where(Mention.sentiment_label == sentiment)
+    if negative:
+        stmt = stmt.where(Mention.sentiment_label.in_(("negative", "strongly_negative")))
     if topic:
         stmt = stmt.where(Mention.topic == topic)
     if tier:
         stmt = stmt.where(Mention.priority_tier == tier)
     if complaint_only:
         stmt = stmt.where(Mention.is_complaint.is_(True))
+    if unreplied:
+        replied = select(MentionReply.mention_id).where(
+            MentionReply.business_id == user.business_id
+        )
+        stmt = stmt.where(Mention.id.notin_(replied))
     if date_from:
         stmt = stmt.where(Mention.created_at >= date_from)
     if date_to:
@@ -218,4 +329,30 @@ def list_mentions(
     if q:
         stmt = stmt.where(Mention.text.ilike(f"%{q}%"))
     stmt = stmt.order_by(Mention.created_at.desc()).limit(limit).offset(offset)
-    return list(db.scalars(stmt).all())
+    mentions = list(db.scalars(stmt).all())
+
+    # Attach the latest reply (if any) so the feed can show the "replied" state.
+    latest: dict[int, MentionReply] = {}
+    ids = [m.id for m in mentions]
+    if ids:
+        rows = db.scalars(
+            select(MentionReply)
+            .where(
+                MentionReply.business_id == user.business_id,
+                MentionReply.mention_id.in_(ids),
+            )
+            .order_by(MentionReply.id)
+        ).all()
+        for reply in rows:
+            latest[reply.mention_id] = reply
+
+    out: list[MentionOut] = []
+    for mention in mentions:
+        item = MentionOut.model_validate(mention)
+        reply = latest.get(mention.id)
+        if reply is not None:
+            item.reply_text = reply.text
+            item.reply_sent = reply.sent
+            item.reply_auto = reply.auto_sent
+        out.append(item)
+    return out

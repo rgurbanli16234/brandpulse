@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Alert, IncidentThread, Mention, User, as_utc, utcnow
+from ..models import Alert, IncidentThread, Mention, MentionReply, User, as_utc, utcnow
 from ..schemas.analytics import (
     SentimentPoint,
     SentimentTrendOut,
@@ -20,13 +20,18 @@ from ..schemas.analytics import (
     SummaryOut,
     TopicStat,
     TopicsOut,
+    WeeklySummaryOut,
 )
+from ..services import groq
 from ..services.spikes import detect_spikes
 from .deps import get_current_user
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 _SENTIMENTS = ("positive", "neutral", "negative", "strongly_negative")
+# "spam" is a non-sentiment bucket (emoji-only / ads); it is excluded from the
+# KPIs and trends so the sentiment stats stay accurate.
+_SPAM = "spam"
 
 
 def _topic_stats(mentions: list[Mention], limit: int | None = None) -> list[TopicStat]:
@@ -57,7 +62,11 @@ def summary(user: User = Depends(get_current_user), db: Session = Depends(get_db
     """Headline KPIs for the dashboard."""
     business_id = user.business_id
     now = utcnow()
-    mentions = db.scalars(select(Mention).where(Mention.business_id == business_id)).all()
+    mentions = [
+        m
+        for m in db.scalars(select(Mention).where(Mention.business_id == business_id)).all()
+        if (m.sentiment_label or "") != _SPAM
+    ]
 
     distribution: dict[str, int] = {label: 0 for label in _SENTIMENTS}
     sentiment_total = 0.0
@@ -131,6 +140,8 @@ def sentiment_trend(
         if bucket is None:
             continue
         label = mention.sentiment_label or "neutral"
+        if label == _SPAM:
+            continue
         bucket[label] = bucket.get(label, 0) + 1
 
     points = [
@@ -146,8 +157,70 @@ def topics(
     db: Session = Depends(get_db),
 ) -> TopicsOut:
     """Mention volume per topic with the complaint share and average sentiment."""
-    mentions = db.scalars(select(Mention).where(Mention.business_id == user.business_id)).all()
+    mentions = [
+        m
+        for m in db.scalars(select(Mention).where(Mention.business_id == user.business_id)).all()
+        if (m.sentiment_label or "") != _SPAM
+    ]
     return TopicsOut(total=len(mentions), topics=_topic_stats(mentions))
+
+
+@router.get("/weekly-summary", response_model=WeeklySummaryOut)
+def weekly_summary(
+    days: int = Query(default=7, ge=1, le=30),
+    lang: str = Query(default="en"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> WeeklySummaryOut:
+    """A short weekly digest: structured stats plus an optional AI-written summary."""
+    business_id = user.business_id
+    start = utcnow() - timedelta(days=days)
+    mentions = [
+        m
+        for m in db.scalars(
+            select(Mention).where(Mention.business_id == business_id, Mention.created_at >= start)
+        ).all()
+        if (m.sentiment_label or "") != _SPAM
+    ]
+
+    distribution: dict[str, int] = {label: 0 for label in _SENTIMENTS}
+    complaints = 0
+    for mention in mentions:
+        label = mention.sentiment_label or "neutral"
+        distribution[label] = distribution.get(label, 0) + 1
+        if mention.is_complaint:
+            complaints += 1
+
+    replied_ids = set(
+        db.scalars(
+            select(MentionReply.mention_id).where(MentionReply.business_id == business_id)
+        ).all()
+    )
+    unanswered = sum(1 for m in mentions if m.id not in replied_ids)
+    topic_stats = _topic_stats(mentions, limit=1)
+    top_topic = topic_stats[0].topic if topic_stats else None
+
+    ai_summary = groq.weekly_summary(
+        {
+            "language": lang if lang in {"en", "az", "ru"} else "en",
+            "days": days,
+            "total_mentions": len(mentions),
+            "complaints": complaints,
+            "unanswered": unanswered,
+            "sentiment": distribution,
+            "top_topic": top_topic,
+        }
+    )
+
+    return WeeklySummaryOut(
+        days=days,
+        total=len(mentions),
+        complaints=complaints,
+        unanswered=unanswered,
+        distribution=distribution,
+        top_topic=top_topic,
+        ai_summary=ai_summary,
+    )
 
 
 @router.get("/spikes", response_model=SpikesOut)

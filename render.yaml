@@ -27,9 +27,14 @@ services:
       # --- non-secret, safe to keep in the repo ---
       - key: ENVIRONMENT
         value: production
-      # 512 MB instance: the neural model does not fit, so use the rule analyzer.
+      # AI analysis runs on Groq's hosted API (no local model, so 512 MB is plenty).
+      # When GROQ_API_KEY is unset the app silently falls back to the rule analyzer.
       - key: ANALYZER
-        value: rules
+        value: groq
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_VISION_MODEL
+        value: llama-3.2-11b-vision-preview
       # No legacy demo business; the configured owner account (SEED_ACCOUNT_*) is still
       # created on boot.
       - key: AUTO_SEED
@@ -55,6 +60,20 @@ services:
       # Render generates a long random value; never the dev default.
       - key: JWT_SECRET
         generateValue: true
+      # --- AI + Instagram (centralized app credentials) ---
+      # Groq API key: powers sentiment/topic classification, screenshot reading and
+      # reply drafting. Unset -> the app falls back to rules + templated replies.
+      - key: GROQ_API_KEY
+        sync: false
+      # Meta (Instagram) app credentials, set once by the operator so end users only
+      # click "Connect Instagram". The redirect URI must match the Meta app config, e.g.
+      #   https://sentriopulse.com/api/v1/social/instagram/callback
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_REDIRECT_URI
+        sync: false
       # Shared invite code required to register. Leave blank for open registration.
       - key: INVITE_CODE
         sync: false

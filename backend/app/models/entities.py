@@ -163,3 +163,73 @@ class Alert(Base):
     acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
 
     thread: Mapped[IncidentThread] = relationship(back_populates="alerts")
+
+
+class BusinessProfile(Base):
+    """Per-business facts (name, FAQ/info) and the preferred AI reply tone.
+
+    One row per business; created lazily on first read so existing businesses need
+    no migration.
+    """
+
+    __tablename__ = "business_profiles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True, unique=True
+    )
+    display_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Free-text FAQ / short info (opening hours, delivery availability, ...).
+    info_faq: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # friendly | formal | short
+    reply_style: Mapped[str] = mapped_column(String(20), default="friendly")
+    # manual | positive | auto  (see ``AutoReplyMode``); how Instagram comments are
+    # answered automatically during sync.
+    auto_reply_mode: Mapped[str] = mapped_column(String(20), default="manual")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class SocialConnection(Base):
+    """A connected social account (currently Instagram) for one business."""
+
+    __tablename__ = "social_connections"
+    __table_args__ = (UniqueConstraint("business_id", "provider", name="uq_social_business_provider"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+    # instagram
+    provider: Mapped[str] = mapped_column(String(40), default="instagram")
+    # Instagram Business Account id and (optional) display username.
+    external_account_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    username: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Long-lived Graph API token. Never logged, never returned to the client.
+    access_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class MentionReply(Base):
+    """A reply drafted (and optionally sent) for a mention.
+
+    Kept in its own table so the existing ``mentions`` table needs no new column on
+    an already-provisioned database; "unreplied" is simply a mention without a row.
+    """
+
+    __tablename__ = "mention_replies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+    mention_id: Mapped[int] = mapped_column(
+        ForeignKey("mentions.id", ondelete="CASCADE"), index=True
+    )
+    text: Mapped[str] = mapped_column(Text)
+    # friendly | formal | short | winback
+    tone: Mapped[str] = mapped_column(String(20), default="friendly")
+    # app | instagram
+    channel: Mapped[str] = mapped_column(String(20), default="app")
+    sent: Mapped[bool] = mapped_column(Boolean, default=False)
+    # True when the reply was posted automatically by the sync auto-reply rules
+    # (as opposed to the owner clicking "Send Reply").
+    auto_sent: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

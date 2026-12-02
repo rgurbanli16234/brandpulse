@@ -87,7 +87,8 @@ class Settings(BaseSettings):
     # accepts localhost origins; set CORS_ORIGIN_REGEX explicitly to override.
     cors_origin_regex: str = DEV_CORS_ORIGIN_REGEX
 
-    # Analyzer: "rules" (default, zero downloads) or "hf" (optional model).
+    # Analyzer: "rules" (default, zero downloads), "groq" (AI via Groq; silently
+    # falls back to rules when the key is missing or a call fails), or "hf".
     analyzer: str = "rules"
     hf_model: str = "cardiffnlp/twitter-xlm-roberta-base-sentiment"
 
@@ -99,6 +100,9 @@ class Settings(BaseSettings):
 
     # Pipeline / clustering / scoring thresholds
     pipeline_interval_minutes: int = 15
+    # How often connected Instagram accounts are polled for new comments. The sync
+    # also applies the business's Auto-Reply mode (manual / positive / auto).
+    instagram_sync_interval_minutes: int = 15
     enable_scheduler: bool = True
     clustering_threshold: float = 0.62
     clustering_window_hours: int = 48
@@ -115,9 +119,37 @@ class Settings(BaseSettings):
     # Optional LLM summary for alerts (template summary is the default).
     llm_api_key: str | None = None
 
+    # Groq AI (sentiment + topic classification, screenshot reading, reply drafting).
+    # Optional: when GROQ_API_KEY is unset every AI feature silently falls back to the
+    # rules analyzer / templated replies, so the app keeps working end to end.
+    groq_api_key: str | None = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_vision_model: str = "llama-3.2-11b-vision-preview"
+    groq_timeout_seconds: float = 20.0
+    # Maximum size of a single screenshot upload.
+    screenshot_max_bytes: int = 8 * 1024 * 1024  # 8 MB
+
+    # Instagram (Meta) OAuth. Credentials are centralized here so an end user only
+    # clicks "Connect Instagram". Unset -> the connect flow reports "not configured".
+    meta_app_id: str | None = None
+    meta_app_secret: str | None = None
+    meta_redirect_uri: str | None = None
+    meta_graph_version: str = "v21.0"
+
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() in {"production", "prod"}
+
+    @property
+    def groq_enabled(self) -> bool:
+        """True when a Groq API key is configured."""
+        return bool((self.groq_api_key or "").strip())
+
+    @property
+    def meta_configured(self) -> bool:
+        """True when the centralized Meta app credentials are present."""
+        return bool((self.meta_app_id or "").strip() and (self.meta_app_secret or "").strip())
 
     @property
     def admin_email_list(self) -> list[str]:

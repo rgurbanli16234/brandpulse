@@ -35,9 +35,21 @@ class MentionOut(BaseModel):
     thread_id: int | None = None
     priority_score: float | None = None
     priority_tier: str | None = None
+    # Latest reply recorded for this mention, if any (used to show "replied" state).
+    reply_text: str | None = None
+    reply_sent: bool = False
+    # True when the latest reply was posted automatically by the sync auto-reply rules.
+    reply_auto: bool = False
 
 
 class CsvUploadOut(BaseModel):
     imported: int
     skipped: int
+    pipeline: dict[str, int]
+
+
+class ScreenshotUploadOut(BaseModel):
+    imported: int
+    skipped: int
+    extracted: int
     pipeline: dict[str, int]

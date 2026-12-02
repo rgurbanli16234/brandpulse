@@ -57,3 +57,19 @@ class SummaryOut(BaseModel):
     avg_sentiment: float
     sentiment_distribution: dict[str, int]
     top_topics: list[TopicStat]
+
+
+class WeeklySummaryOut(BaseModel):
+    """Structured stats for the last week plus an optional AI-written digest.
+
+    ``ai_summary`` is ``None`` when Groq is unavailable; the client then renders a
+    localized digest from the numbers below.
+    """
+
+    days: int
+    total: int
+    complaints: int
+    unanswered: int
+    distribution: dict[str, int]
+    top_topic: str | None = None
+    ai_summary: str | None = None

@@ -5,8 +5,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-# Sentiment gradient, ordered from most negative to most positive.
-SENTIMENT_LABELS = ("strongly_negative", "negative", "neutral", "positive")
+# Sentiment gradient, ordered from most negative to most positive. "spam" is a
+# separate, non-sentiment bucket (emoji-only / advertising noise) so it never
+# skews the sentiment distribution; only the AI analyzer emits it.
+SENTIMENT_LABELS = ("strongly_negative", "negative", "neutral", "positive", "spam")
 
 # Topic taxonomy (also used for keyword-based tagging).
 TOPICS = (

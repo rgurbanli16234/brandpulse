@@ -19,9 +19,12 @@ from .api import alerts as alerts_api
 from .api import analytics as analytics_api
 from .api import analyze as analyze_api
 from .api import auth as auth_api
+from .api import business as business_api
 from .api import demo as demo_api
 from .api import keywords as keywords_api
 from .api import mentions as mentions_api
+from .api import replies as replies_api
+from .api import social as social_api
 from .api import sources as sources_api
 from .api import threads as threads_api
 from .config import get_settings
@@ -179,6 +182,9 @@ def create_app() -> FastAPI:
     app.include_router(analytics_api.router, prefix=API_PREFIX)
     app.include_router(keywords_api.router, prefix=API_PREFIX)
     app.include_router(sources_api.router, prefix=API_PREFIX)
+    app.include_router(business_api.router, prefix=API_PREFIX)
+    app.include_router(replies_api.router, prefix=API_PREFIX)
+    app.include_router(social_api.router, prefix=API_PREFIX)
 
     @app.get("/health", tags=["meta"])
     def health(response: Response, db: bool = False) -> dict[str, str]:
