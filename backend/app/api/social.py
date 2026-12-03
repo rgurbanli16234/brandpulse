@@ -103,7 +103,7 @@ def instagram_callback(
         utcnow() + timedelta(seconds=int(expires_in)) if expires_in else None
     )
 
-    account = instagram.resolve_account(token_data.get("user_id"), access_token)
+    account = instagram.resolve_account(access_token)
     if not account:
         return _redirect("no_account")
 

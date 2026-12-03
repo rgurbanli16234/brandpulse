@@ -1,17 +1,12 @@
-"""Instagram Business Login OAuth + comment sync/reply.
+"""Instagram (Meta Graph API) OAuth + comment sync/reply.
 
-Uses Instagram Business Login directly (the Instagram API with Instagram Login), so
-the flow works on mobile browsers without a Facebook Page linkage or ``config_id``.
 Credentials are centralized in settings (``META_APP_ID`` / ``META_APP_SECRET`` /
-``META_REDIRECT_URI``) so an end user only clicks "Connect Instagram". Tokens are
-never logged.
+``META_REDIRECT_URI``) so an end user only clicks "Connect Instagram" and never
+touches developer settings. Tokens are never logged.
 
 Flow:
-  authorize URL (api.instagram.com/oauth/authorize)
-    -> (user consent) -> callback ``code``
-    -> short-lived token (api.instagram.com/oauth/access_token)
-    -> long-lived token (graph.instagram.com/access_token)
-    -> Instagram account (graph.instagram.com/me) -> comments.
+  authorize URL -> (user consent) -> callback ``code`` -> short-lived user token
+  -> long-lived user token -> page -> Instagram Business Account -> comments.
 """
 
 from __future__ import annotations
@@ -26,12 +21,14 @@ from ..config import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Permissions needed to read the profile and read/answer Instagram comments.
-SCOPES = "instagram_business_basic,instagram_business_manage_comments"
-_OAUTH_DIALOG = "https://api.instagram.com/oauth/authorize"
-_TOKEN_URL = "https://api.instagram.com/oauth/access_token"
-_LONG_LIVED_URL = "https://graph.instagram.com/access_token"
-_GRAPH = "https://graph.instagram.com/{version}"
+# Permissions needed to read and answer Instagram comments through a connected
+# Facebook Page.
+SCOPES = (
+    "instagram_basic,instagram_manage_comments,"
+    "pages_show_list,pages_read_engagement,business_management"
+)
+_OAUTH_DIALOG = "https://www.facebook.com/{version}/dialog/oauth"
+_GRAPH = "https://graph.facebook.com/{version}"
 _STATE_PURPOSE = "instagram_oauth"
 _STATE_TTL_MINUTES = 15
 
@@ -73,11 +70,7 @@ def decode_state(state: str) -> int | None:
 
 
 def oauth_url(state: str) -> str | None:
-    """The Instagram Business Login dialog URL the browser should be sent to, or None.
-
-    Uses the direct Instagram login (``api.instagram.com/oauth/authorize``) so the flow
-    works on mobile browsers without a Facebook Page linkage or a ``config_id``.
-    """
+    """The Meta OAuth dialog URL the browser should be sent to, or None."""
     settings = get_settings()
     if not settings.meta_configured:
         return None
@@ -90,7 +83,12 @@ def oauth_url(state: str) -> str | None:
         "response_type": "code",
         "scope": SCOPES,
     }
-    return _OAUTH_DIALOG + "?" + urlencode(params)
+    # Facebook Login for Business (Unified login) requires the configuration id in the
+    # dialog URL; without it Meta shows "Facebook Login is currently unavailable".
+    config_id = (settings.meta_login_config_id or "").strip()
+    if config_id:
+        params["config_id"] = config_id
+    return _OAUTH_DIALOG.format(version=settings.meta_graph_version) + "?" + urlencode(params)
 
 
 def _graph(path: str, **params: object) -> dict | None:
@@ -119,68 +117,61 @@ def _graph_post(path: str, **params: object) -> dict | None:
 
 
 def exchange_code(code: str) -> dict | None:
-    """Exchange the callback ``code`` for a short-lived Instagram user token.
-
-    POSTs form-encoded to ``api.instagram.com/oauth/access_token``. The response holds
-    the ``access_token`` and the Instagram ``user_id``.
-    """
+    """Exchange the callback ``code`` for a short-lived user token."""
     settings = get_settings()
     if not settings.meta_configured:
         return None
-    data = {
-        "client_id": settings.meta_app_id,
-        "client_secret": settings.meta_app_secret,
-        "grant_type": "authorization_code",
-        "redirect_uri": settings.meta_redirect_uri or "",
-        "code": code,
-    }
-    try:
-        response = httpx.post(
-            _TOKEN_URL, data=data, timeout=settings.groq_timeout_seconds
-        )
-        response.raise_for_status()
-        payload = response.json()
-    except (httpx.HTTPError, ValueError) as exc:  # network / auth / API error
-        logger.warning("Instagram token exchange failed (%s).", type(exc).__name__)
+    data = _graph(
+        "/oauth/access_token",
+        client_id=settings.meta_app_id,
+        client_secret=settings.meta_app_secret,
+        redirect_uri=settings.meta_redirect_uri or "",
+        code=code,
+    )
+    if not data or "access_token" not in data:
         return None
-    if not payload or "access_token" not in payload:
-        return None
-    return payload
+    return data
 
 
 def long_lived_token(short_token: str) -> dict | None:
-    """Exchange a short-lived token for a long-lived (≈60 day) Instagram token."""
+    """Exchange a short-lived user token for a long-lived (≈60 day) one."""
     settings = get_settings()
-    try:
-        response = httpx.get(
-            _LONG_LIVED_URL,
-            params={
-                "grant_type": "ig_exchange_token",
-                "client_secret": settings.meta_app_secret,
-                "access_token": short_token,
-            },
-            timeout=settings.groq_timeout_seconds,
-        )
-        response.raise_for_status()
-        data = response.json()
-    except (httpx.HTTPError, ValueError) as exc:  # network / auth / API error
-        logger.warning("Instagram long-lived token exchange failed (%s).", type(exc).__name__)
-        return None
+    data = _graph(
+        "/oauth/access_token",
+        grant_type="fb_exchange_token",
+        client_id=settings.meta_app_id,
+        client_secret=settings.meta_app_secret,
+        fb_exchange_token=short_token,
+    )
     return data if data and "access_token" in data else None
 
 
-def resolve_account(user_id: str | None, user_token: str) -> dict | None:
-    """Resolve the connected Instagram account from the token.
+def resolve_account(user_token: str) -> dict | None:
+    """Find the first Facebook Page + Instagram Business Account for the user.
 
-    With Instagram Business Login there is no Facebook Page lookup; the account is the
-    Instagram user itself (``graph.instagram.com/me``). Returns ``{"ig_user_id",
-    "username"}`` or None.
+    Returns ``{"ig_user_id", "username", "page_token"}`` or None.
     """
-    profile = _graph("/me", access_token=user_token, fields="id,username")
-    ig_id = str((profile or {}).get("id") or user_id or "")
-    if not ig_id:
-        return None
-    return {"ig_user_id": ig_id, "username": (profile or {}).get("username")}
+    accounts = _graph("/me/accounts", access_token=user_token, fields="id,name,access_token")
+    pages = (accounts or {}).get("data") or []
+    for page in pages:
+        page_id = page.get("id")
+        page_token = page.get("access_token") or user_token
+        if not page_id:
+            continue
+        page_info = _graph(
+            f"/{page_id}", access_token=page_token, fields="instagram_business_account"
+        )
+        ig = (page_info or {}).get("instagram_business_account") or {}
+        ig_id = ig.get("id")
+        if not ig_id:
+            continue
+        profile = _graph(f"/{ig_id}", access_token=page_token, fields="id,username") or {}
+        return {
+            "ig_user_id": str(ig_id),
+            "username": profile.get("username"),
+            "page_token": page_token,
+        }
+    return None
 
 
 def fetch_comments(
