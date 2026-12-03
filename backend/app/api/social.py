@@ -15,14 +15,15 @@ from ..errors import api_error
 from ..models import BusinessProfile, Mention, MentionReply, SocialConnection, User, utcnow
 from ..schemas.social import (
     ConnectUrlOut,
+    InstagramConnectSessionIn,
     InstagramConnectTokenIn,
     InstagramReplyIn,
     InstagramStatusOut,
     ReplySendOut,
     SyncResultOut,
 )
-from ..services import instagram
-from ..services.instagram_sync import sync_connection
+from ..services import instagram, instagram_private
+from ..services.instagram_sync import send_reply_for, sync_connection
 from .deps import get_current_user
 
 router = APIRouter(prefix="/social", tags=["social"])
@@ -148,6 +149,48 @@ def instagram_connect_token(
     return _status_out(connection)
 
 
+@router.post("/instagram/connect-session", response_model=InstagramStatusOut)
+def instagram_connect_session(
+    payload: InstagramConnectSessionIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> InstagramStatusOut:
+    """Connect any Instagram account directly (Personal or Business, no Meta).
+
+    Authenticates with an Instagram ``sessionid`` cookie or a username + password
+    (with an optional 2FA code), then stores the serialized instagrapi session so
+    comment sync and replies run through the private API.
+    """
+    session_id = (payload.session_id or "").strip()
+    username = (payload.username or "").strip()
+    password = payload.password or ""
+
+    if session_id:
+        user_id, account_username, settings = instagram_private.login_with_session(session_id)
+    elif username and password:
+        user_id, account_username, settings = instagram_private.login_with_credentials(
+            username, password, verification_code=payload.verification_code
+        )
+    else:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_credentials_required",
+            "Provide a session id, or a username and password.",
+        )
+
+    account = {"ig_user_id": user_id, "username": account_username}
+    connection = _upsert_connection(
+        db,
+        user.business_id,
+        access_token=instagram_private.encode_session(settings),
+        expires_at=None,
+        account=account,
+    )
+    db.commit()
+    db.refresh(connection)
+    return _status_out(connection)
+
+
 @router.get("/instagram/callback")
 def instagram_callback(
     code: str | None = None,
@@ -218,13 +261,8 @@ def instagram_reply(
 
     connection = _connection(db, user.business_id)
     sent = False
-    if (
-        connection
-        and connection.access_token
-        and mention.source == "instagram"
-        and mention.external_id
-    ):
-        sent = instagram.send_reply(mention.external_id, payload.message, connection.access_token)
+    if connection and connection.access_token and mention.source == "instagram":
+        sent = send_reply_for(connection, mention, payload.message)
 
     reply = MentionReply(
         business_id=user.business_id,

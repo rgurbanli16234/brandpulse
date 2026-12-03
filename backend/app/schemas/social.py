@@ -25,6 +25,19 @@ class InstagramConnectTokenIn(BaseModel):
     access_token: str = Field(min_length=1)
 
 
+class InstagramConnectSessionIn(BaseModel):
+    """Connect a Personal/Business Instagram account directly (no Meta).
+
+    Provide either ``session_id`` (an Instagram ``sessionid`` cookie) or a
+    ``username`` + ``password`` pair (optionally with a 2FA ``verification_code``).
+    """
+
+    session_id: str | None = None
+    username: str | None = None
+    password: str | None = None
+    verification_code: str | None = None
+
+
 class SyncResultOut(BaseModel):
     imported: int
     skipped: int

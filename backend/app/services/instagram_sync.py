@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import BusinessProfile, Mention, MentionReply, SocialConnection
-from . import instagram
+from . import instagram, instagram_private
 from .pipeline import add_mention, run_pipeline
 from .replies import draft_for_mention
 
@@ -107,6 +107,28 @@ def _should_auto_reply(mode: str, mention: Mention, *, has_faq: bool) -> bool:
     return False
 
 
+def fetch_comments_for(connection: SocialConnection) -> list[dict]:
+    """Read comments for a connection, using the API its stored token belongs to."""
+    token = connection.access_token or ""
+    if instagram_private.is_session_token(token):
+        return instagram_private.fetch_recent_comments(instagram_private.decode_session(token))
+    return instagram.fetch_comments(connection.external_account_id or "", token)
+
+
+def send_reply_for(connection: SocialConnection, mention: Mention, text: str) -> bool:
+    """Post a reply to one mention through the API its connection belongs to."""
+    token = connection.access_token or ""
+    if not mention.external_id:
+        return False
+    if instagram_private.is_session_token(token):
+        if not mention.url:
+            return False
+        return instagram_private.reply_to_comment(
+            instagram_private.decode_session(token), mention.url, mention.external_id, text
+        )
+    return instagram.send_reply(mention.external_id, text, token)
+
+
 def apply_auto_replies(
     db: Session,
     business_id: int,
@@ -136,7 +158,7 @@ def apply_auto_replies(
         text, _generated_by = draft_for_mention(db, business_id, mention)
         if not text:
             continue
-        if not instagram.send_reply(mention.external_id, text, connection.access_token):
+        if not send_reply_for(connection, mention, text):
             continue
         db.add(
             MentionReply(
@@ -159,9 +181,7 @@ def apply_auto_replies(
 def sync_connection(db: Session, connection: SocialConnection) -> SyncOutcome:
     """Pull new comments for one connection, analyze them and auto-reply per mode."""
     settings = get_settings()
-    comments = instagram.fetch_comments(
-        connection.external_account_id or "", connection.access_token or ""
-    )
+    comments = fetch_comments_for(connection)
     limit = settings.limit_mentions_per_business
     current = int(
         db.scalar(

@@ -20,3 +20,9 @@ pandas==3.1.0
 scikit-learn==1.9.1
 httpx==0.28.1
 feedparser==6.0.14
+
+# Direct Instagram Private API (session id / username+password) so an owner can
+# connect any Instagram account — Personal or Business — without Meta App Review
+# or a Facebook Page. Pillow is pulled in by instagrapi (image handling).
+instagrapi==3.2.24
+Pillow==13.0.0
