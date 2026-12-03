@@ -141,12 +141,11 @@ class Settings(BaseSettings):
 
     # Instagram (Meta) OAuth. Credentials are centralized here so an end user only
     # clicks "Connect Instagram". Unset -> the connect flow reports "not configured".
+    # The direct Instagram Business Login flow needs no Facebook Page linkage or
+    # `config_id`; only the app id/secret and the redirect URI.
     meta_app_id: str | None = None
     meta_app_secret: str | None = None
     meta_redirect_uri: str | None = None
-    # Facebook Login for Business "configuration id" (Unified login). Meta rejects the
-    # authorization dialog without it ("Feature Unavailable"). Set to "" to omit it.
-    meta_login_config_id: str | None = "1582954399885349"
     meta_graph_version: str = "v21.0"
 
     @property

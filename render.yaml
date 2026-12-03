@@ -71,16 +71,13 @@ services:
       # Meta (Instagram) app credentials, set once by the operator so end users only
       # click "Connect Instagram". The redirect URI must match the Meta app config, e.g.
       #   https://sentriopulse.com/api/v1/social/instagram/callback
+      # The direct Instagram Business Login needs no Facebook Page linkage or config_id.
       - key: META_APP_ID
         sync: false
       - key: META_APP_SECRET
         sync: false
       - key: META_REDIRECT_URI
         sync: false
-      # Facebook Login for Business (Unified login) configuration id. Not a secret;
-      # Meta rejects the OAuth dialog without it ("Feature Unavailable").
-      - key: META_LOGIN_CONFIG_ID
-        value: "1582954399885349"
       # Shared invite code required to register. Leave blank for open registration.
       - key: INVITE_CODE
         sync: false
