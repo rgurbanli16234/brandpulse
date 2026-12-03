@@ -346,7 +346,14 @@
       "disconnectFailed": "Couldn't disconnect Instagram",
       "denied": "Instagram connection was cancelled.",
       "error": "Instagram connection failed. Please try again.",
-      "noAccount": "No Instagram business account was found on that login."
+      "noAccount": "No Instagram business account was found on that login.",
+      "tokenToggle": "Connect with Access Token",
+      "tokenHint": "Already have a Meta access token? Paste it here to link your Instagram account while the Meta login dialog is unavailable.",
+      "tokenLabel": "Meta access token",
+      "tokenPlaceholder": "Paste your Meta access token",
+      "tokenSave": "Save token",
+      "tokenSaving": "Saving…",
+      "tokenFailed": "Couldn't connect Instagram with that token"
     },
     "keywords": {
       "title": "Keywords",

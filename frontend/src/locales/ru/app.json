@@ -352,7 +352,14 @@
       "disconnectFailed": "Не удалось отключить Instagram",
       "denied": "Подключение Instagram отменено.",
       "error": "Не удалось подключить Instagram. Попробуйте ещё раз.",
-      "noAccount": "В этом аккаунте не найдено бизнес-аккаунта Instagram."
+      "noAccount": "В этом аккаунте не найдено бизнес-аккаунта Instagram.",
+      "tokenToggle": "Подключить с токеном доступа",
+      "tokenHint": "Уже есть токен доступа Meta? Вставьте его здесь, чтобы привязать аккаунт Instagram, пока диалог входа Meta недоступен.",
+      "tokenLabel": "Токен доступа Meta",
+      "tokenPlaceholder": "Вставьте токен доступа Meta",
+      "tokenSave": "Сохранить токен",
+      "tokenSaving": "Сохранение…",
+      "tokenFailed": "Не удалось подключить Instagram с этим токеном"
     },
     "keywords": {
       "title": "Ключевые слова",

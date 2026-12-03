@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import RedirectResponse
@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import get_db
 from ..errors import api_error
-from ..models import Mention, MentionReply, SocialConnection, User, utcnow
+from ..models import BusinessProfile, Mention, MentionReply, SocialConnection, User, utcnow
 from ..schemas.social import (
     ConnectUrlOut,
+    InstagramConnectTokenIn,
     InstagramReplyIn,
     InstagramStatusOut,
     ReplySendOut,
@@ -44,11 +45,7 @@ def _redirect(kind: str) -> RedirectResponse:
     return RedirectResponse(url=f"{base}/settings?instagram={kind}", status_code=status.HTTP_302_FOUND)
 
 
-@router.get("/instagram/status", response_model=InstagramStatusOut)
-def instagram_status(
-    user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> InstagramStatusOut:
-    connection = _connection(db, user.business_id)
+def _status_out(connection: SocialConnection | None) -> InstagramStatusOut:
     return InstagramStatusOut(
         configured=instagram.configured(),
         connected=bool(connection and connection.access_token),
@@ -56,6 +53,39 @@ def instagram_status(
         account_id=connection.external_account_id if connection else None,
         connected_at=connection.connected_at if connection else None,
     )
+
+
+def _upsert_connection(
+    db: Session,
+    business_id: int,
+    *,
+    access_token: str,
+    expires_at: datetime | None,
+    account: dict,
+) -> SocialConnection:
+    """Create or update the business's Instagram connection from a resolved account."""
+    connection = _connection(db, business_id)
+    if connection is None:
+        connection = SocialConnection(business_id=business_id, provider=_PROVIDER)
+        db.add(connection)
+    connection.external_account_id = account["ig_user_id"]
+    connection.username = account.get("username")
+    connection.access_token = access_token
+    connection.token_expires_at = expires_at
+
+    # Cache the username on the business profile so the UI shows it immediately.
+    profile = db.scalar(select(BusinessProfile).where(BusinessProfile.business_id == business_id))
+    if profile is not None and not profile.display_name and account.get("username"):
+        profile.display_name = account["username"]
+    return connection
+
+
+@router.get("/instagram/status", response_model=InstagramStatusOut)
+def instagram_status(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> InstagramStatusOut:
+    connection = _connection(db, user.business_id)
+    return _status_out(connection)
 
 
 @router.get("/instagram/connect", response_model=ConnectUrlOut)
@@ -75,6 +105,47 @@ def instagram_connect(user: User = Depends(get_current_user)) -> ConnectUrlOut:
             "Instagram is not configured on this server.",
         )
     return ConnectUrlOut(url=url)
+
+
+@router.post("/instagram/connect-token", response_model=InstagramStatusOut)
+def instagram_connect_token(
+    payload: InstagramConnectTokenIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> InstagramStatusOut:
+    """Connect Instagram with a manually pasted Meta user access token.
+
+    Exchanges the token for a long-lived one, resolves the linked Instagram Business
+    Account, and upserts the connection exactly like the OAuth callback — useful while
+    the Meta app is still in Development mode and the OAuth dialog is unavailable.
+    """
+    if not instagram.configured():
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_not_configured",
+            "Instagram is not configured on this server.",
+        )
+
+    provided = payload.access_token.strip()
+    long_lived = instagram.long_lived_token(provided)
+    access_token = (long_lived or {}).get("access_token") or provided
+    expires_in = (long_lived or {}).get("expires_in")
+    expires_at = utcnow() + timedelta(seconds=int(expires_in)) if expires_in else None
+
+    account = instagram.resolve_account(access_token)
+    if not account:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_no_account",
+            "No Instagram business account was found for that token.",
+        )
+
+    connection = _upsert_connection(
+        db, user.business_id, access_token=access_token, expires_at=expires_at, account=account
+    )
+    db.commit()
+    db.refresh(connection)
+    return _status_out(connection)
 
 
 @router.get("/instagram/callback")
@@ -107,22 +178,9 @@ def instagram_callback(
     if not account:
         return _redirect("no_account")
 
-    connection = _connection(db, business_id)
-    if connection is None:
-        connection = SocialConnection(business_id=business_id, provider=_PROVIDER)
-        db.add(connection)
-    connection.external_account_id = account["ig_user_id"]
-    connection.username = account.get("username")
-    connection.access_token = access_token
-    connection.token_expires_at = expires_at
-
-    # Cache the username on the business profile so the UI shows it immediately.
-    from ..models import BusinessProfile
-
-    profile = db.scalar(select(BusinessProfile).where(BusinessProfile.business_id == business_id))
-    if profile is not None and not profile.display_name and account.get("username"):
-        profile.display_name = account["username"]
-
+    _upsert_connection(
+        db, business_id, access_token=access_token, expires_at=expires_at, account=account
+    )
     db.commit()
     return _redirect("connected")
 

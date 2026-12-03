@@ -346,7 +346,14 @@
       "disconnectFailed": "Instagram-ı ayırmaq mümkün olmadı",
       "denied": "Instagram qoşulması ləğv edildi.",
       "error": "Instagram qoşulması alınmadı. Yenidən cəhd edin.",
-      "noAccount": "Həmin girişdə Instagram biznes hesabı tapılmadı."
+      "noAccount": "Həmin girişdə Instagram biznes hesabı tapılmadı.",
+      "tokenToggle": "Giriş tokeni ilə qoş",
+      "tokenHint": "Artıq Meta giriş tokeniniz var? Meta giriş pəncərəsi əlçatan olmadıqda Instagram hesabınızı bağlamaq üçün onu buraya yapışdırın.",
+      "tokenLabel": "Meta giriş tokeni",
+      "tokenPlaceholder": "Meta giriş tokeninizi buraya yapışdırın",
+      "tokenSave": "Tokeni yadda saxla",
+      "tokenSaving": "Yadda saxlanılır…",
+      "tokenFailed": "Instagram-ı bu tokenlə qoşmaq mümkün olmadı"
     },
     "keywords": {
       "title": "Açar sözlər",

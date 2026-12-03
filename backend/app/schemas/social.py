@@ -19,6 +19,12 @@ class ConnectUrlOut(BaseModel):
     url: str
 
 
+class InstagramConnectTokenIn(BaseModel):
+    """A manually pasted Meta user access token (short- or long-lived)."""
+
+    access_token: str = Field(min_length=1)
+
+
 class SyncResultOut(BaseModel):
     imported: int
     skipped: int

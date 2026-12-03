@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Instagram, KeyRound, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, Instagram, KeyRound, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -313,6 +314,26 @@ function InstagramSection() {
       toast.error(errorMessage(error, t("app:settings.instagram.disconnectFailed"))),
   });
 
+  const [tokenOpen, setTokenOpen] = useState(false);
+  const [accessToken, setAccessToken] = useState("");
+
+  const connectToken = useMutation({
+    mutationFn: () => api.instagramConnectToken({ access_token: accessToken.trim() }),
+    onSuccess: async () => {
+      setAccessToken("");
+      setTokenOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["instagram-status"] });
+      await queryClient.invalidateQueries({ queryKey: ["business-profile"] });
+      toast.success(t("app:settings.instagram.connectedToast"));
+    },
+    onError: (error) => toast.error(errorMessage(error, t("app:settings.instagram.tokenFailed"))),
+  });
+
+  function onTokenSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    connectToken.mutate();
+  }
+
   const data = status.data;
   const connected = Boolean(data?.connected);
 
@@ -413,6 +434,58 @@ function InstagramSection() {
                 </Button>
               )}
             </div>
+
+            <Separator className="bg-black/5" />
+
+            <Collapsible open={tokenOpen} onOpenChange={setTokenOpen}>
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 text-left text-[11px] font-bold uppercase tracking-widest text-muted-foreground/40 transition-colors hover:text-muted-foreground/70">
+                <span className="flex items-center gap-2">
+                  <KeyRound className="h-4 w-4" />
+                  {t("app:settings.instagram.tokenToggle")}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-transform group-data-[state=open]:rotate-180",
+                  )}
+                />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-3 pt-4">
+                <p className="text-[11px] font-medium text-muted-foreground/50">
+                  {t("app:settings.instagram.tokenHint")}
+                </p>
+                <form onSubmit={onTokenSubmit} className="space-y-3">
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="instagram-token"
+                      className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30"
+                    >
+                      {t("app:settings.instagram.tokenLabel")}
+                    </Label>
+                    <Input
+                      id="instagram-token"
+                      type="password"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={accessToken}
+                      onChange={(event) => setAccessToken(event.target.value)}
+                      placeholder={t("app:settings.instagram.tokenPlaceholder")}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={connectToken.isPending || accessToken.trim().length === 0}
+                    className="h-11 gap-2 rounded-2xl border-none bg-white font-bold shadow-sm ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-800"
+                  >
+                    <KeyRound className="h-4 w-4 text-primary" />
+                    {connectToken.isPending
+                      ? t("app:settings.instagram.tokenSaving")
+                      : t("app:settings.instagram.tokenSave")}
+                  </Button>
+                </form>
+              </CollapsibleContent>
+            </Collapsible>
           </>
         )}
       </CardContent>

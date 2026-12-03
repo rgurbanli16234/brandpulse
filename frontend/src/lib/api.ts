@@ -518,6 +518,11 @@ export const api = {
     return request("/social/instagram/connect");
   },
 
+  /** Connect Instagram with a manually pasted Meta user access token. */
+  instagramConnectToken(input: { access_token: string }): Promise<InstagramStatus> {
+    return request("/social/instagram/connect-token", { method: "POST", body: input });
+  },
+
   instagramSync(): Promise<InstagramSyncResult> {
     return request("/social/instagram/sync", { method: "POST" });
   },
