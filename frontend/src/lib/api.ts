@@ -523,6 +523,19 @@ export const api = {
     return request("/social/instagram/connect-token", { method: "POST", body: input });
   },
 
+  /**
+   * Connect any Instagram account directly (Personal or Business) via the private
+   * API — with a `session_id` or a `username` + `password` (plus an optional 2FA code).
+   */
+  instagramConnectSession(input: {
+    session_id?: string;
+    username?: string;
+    password?: string;
+    verification_code?: string;
+  }): Promise<InstagramStatus> {
+    return request("/social/instagram/connect-session", { method: "POST", body: input });
+  },
+
   instagramSync(): Promise<InstagramSyncResult> {
     return request("/social/instagram/sync", { method: "POST" });
   },

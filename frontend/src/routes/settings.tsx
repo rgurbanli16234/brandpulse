@@ -1,7 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown, Instagram, KeyRound, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  Instagram,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError, type AutoReplyMode, type ReplyTone } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -334,6 +343,48 @@ function InstagramSection() {
     connectToken.mutate();
   }
 
+  // Direct (private API) connection — works for any account, no Meta App Review.
+  const [sessionOpen, setSessionOpen] = useState(false);
+  const [sessionMode, setSessionMode] = useState<"session" | "credentials">("session");
+  const [sessionId, setSessionId] = useState("");
+  const [igUsername, setIgUsername] = useState("");
+  const [igPassword, setIgPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+
+  const connectSession = useMutation({
+    mutationFn: () =>
+      api.instagramConnectSession(
+        sessionMode === "session"
+          ? { session_id: sessionId.trim() }
+          : {
+              username: igUsername.trim(),
+              password: igPassword,
+              ...(verificationCode.trim() ? { verification_code: verificationCode.trim() } : {}),
+            },
+      ),
+    onSuccess: async () => {
+      setSessionId("");
+      setIgUsername("");
+      setIgPassword("");
+      setVerificationCode("");
+      setSessionOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["instagram-status"] });
+      await queryClient.invalidateQueries({ queryKey: ["business-profile"] });
+      toast.success(t("app:settings.instagram.sessionConnectedToast"));
+    },
+    onError: (error) => toast.error(errorMessage(error, t("app:settings.instagram.sessionFailed"))),
+  });
+
+  const sessionValid =
+    sessionMode === "session"
+      ? sessionId.trim().length > 0
+      : igUsername.trim().length > 0 && igPassword.length > 0;
+
+  function onSessionSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    connectSession.mutate();
+  }
+
   const data = status.data;
   const connected = Boolean(data?.connected);
 
@@ -482,6 +533,147 @@ function InstagramSection() {
                     {connectToken.isPending
                       ? t("app:settings.instagram.tokenSaving")
                       : t("app:settings.instagram.tokenSave")}
+                  </Button>
+                </form>
+              </CollapsibleContent>
+            </Collapsible>
+          </>
+        )}
+
+        {!status.isPending && !status.isError && (
+          <>
+            <Separator className="bg-black/5" />
+
+            <Collapsible open={sessionOpen} onOpenChange={setSessionOpen}>
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 text-left text-[11px] font-bold uppercase tracking-widest text-muted-foreground/40 transition-colors hover:text-muted-foreground/70">
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4" />
+                  {t("app:settings.instagram.sessionToggle")}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-transform group-data-[state=open]:rotate-180",
+                  )}
+                />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-4 pt-4">
+                <p className="text-[11px] font-medium text-muted-foreground/50">
+                  {t("app:settings.instagram.sessionHint")}
+                </p>
+                <form onSubmit={onSessionSubmit} className="space-y-4">
+                  <Tabs
+                    value={sessionMode}
+                    onValueChange={(value) => setSessionMode(value as "session" | "credentials")}
+                  >
+                    <TabsList className="grid w-full grid-cols-2 rounded-2xl bg-muted/20 p-1">
+                      <TabsTrigger
+                        value="session"
+                        className="gap-2 rounded-xl text-[11px] font-bold"
+                      >
+                        {t("app:settings.instagram.sessionTabSession")}
+                        <Badge
+                          variant="outline"
+                          className="rounded-md border-none bg-primary/10 px-1.5 py-0 text-[9px] font-bold uppercase tracking-wider text-primary shadow-none"
+                        >
+                          {t("app:settings.instagram.sessionRecommended")}
+                        </Badge>
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="credentials"
+                        className="rounded-xl text-[11px] font-bold"
+                      >
+                        {t("app:settings.instagram.sessionTabCredentials")}
+                      </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="session" className="mt-4 space-y-2">
+                      <Label
+                        htmlFor="instagram-session-id"
+                        className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30"
+                      >
+                        {t("app:settings.instagram.sessionIdLabel")}
+                      </Label>
+                      <Input
+                        id="instagram-session-id"
+                        type="password"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={sessionId}
+                        onChange={(event) => setSessionId(event.target.value)}
+                        placeholder={t("app:settings.instagram.sessionIdPlaceholder")}
+                        className={INPUT_CLASS}
+                      />
+                      <p className="text-[10px] font-medium text-muted-foreground/40">
+                        {t("app:settings.instagram.sessionIdHelp")}
+                      </p>
+                    </TabsContent>
+
+                    <TabsContent value="credentials" className="mt-4 space-y-3">
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="instagram-username"
+                          className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30"
+                        >
+                          {t("app:settings.instagram.usernameLabel")}
+                        </Label>
+                        <Input
+                          id="instagram-username"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={igUsername}
+                          onChange={(event) => setIgUsername(event.target.value)}
+                          placeholder={t("app:settings.instagram.usernamePlaceholder")}
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="instagram-password"
+                          className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30"
+                        >
+                          {t("app:settings.instagram.passwordLabel")}
+                        </Label>
+                        <Input
+                          id="instagram-password"
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={igPassword}
+                          onChange={(event) => setIgPassword(event.target.value)}
+                          placeholder={t("app:settings.instagram.passwordPlaceholder")}
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label
+                          htmlFor="instagram-verification"
+                          className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30"
+                        >
+                          {t("app:settings.instagram.verificationLabel")}
+                        </Label>
+                        <Input
+                          id="instagram-verification"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={verificationCode}
+                          onChange={(event) => setVerificationCode(event.target.value)}
+                          placeholder={t("app:settings.instagram.verificationPlaceholder")}
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </TabsContent>
+                  </Tabs>
+
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={connectSession.isPending || !sessionValid}
+                    className="h-11 gap-2 rounded-2xl border-none bg-white font-bold shadow-sm ring-1 ring-black/5 transition-all hover:bg-muted dark:bg-zinc-800"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-primary" />
+                    {connectSession.isPending
+                      ? t("app:settings.instagram.sessionConnecting")
+                      : t("app:settings.instagram.sessionConnect")}
                   </Button>
                 </form>
               </CollapsibleContent>
