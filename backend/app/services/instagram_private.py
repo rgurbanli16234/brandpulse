@@ -31,6 +31,39 @@ DEFAULT_LIMIT_POSTS = 10
 # Upper bound on comments collected in a single sync (mirrors the Meta path).
 MAX_COMMENTS = 100
 
+# A current Android device fingerprint. Fresh instagrapi clients fall back to the
+# library default device; pinning an explicit, up-to-date profile keeps the
+# fingerprint modern and consistent, which cuts down on the security checkpoints
+# Instagram raises for stale or obviously generic devices. Only the hardware fields
+# are set here — instagrapi fills ``app_version`` and its matching ``version_code``
+# / ``bloks_versioning_id`` so that triple always stays consistent.
+_DEVICE_SETTINGS: dict[str, Any] = {
+    "android_version": 34,
+    "android_release": "14",
+    "dpi": "480dpi",
+    "resolution": "1344x2992",
+    "manufacturer": "Google/google",
+    "device": "husky",
+    "model": "Pixel 8 Pro",
+    "cpu": "husky",
+}
+
+
+def _exc_detail(exc: BaseException) -> str:
+    """The exact exception class name plus its raw message, for surfacing to users."""
+    return f"{type(exc).__name__}: {exc}"
+
+
+def _apply_device_settings(cl: Any) -> None:
+    """Seed ``cl`` with realistic modern Android device settings before login.
+
+    The login helpers call this on every fresh client so a password / session id
+    login looks like the official Android app (current device, locale and freshly
+    generated device ids) instead of a blank fingerprint — one of the main reasons
+    Instagram answers a login with a security checkpoint.
+    """
+    cl.set_settings({"device_settings": dict(_DEVICE_SETTINGS), "locale": "en_US"})
+
 
 def _apply_proxy(cl: Any) -> None:
     """Route ``cl`` through INSTAGRAM_PROXY_URL when one is configured.
@@ -53,6 +86,7 @@ def _client() -> Any:
     from instagrapi import Client
 
     cl = Client()
+    _apply_device_settings(cl)
     _apply_proxy(cl)
     return cl
 
@@ -88,7 +122,7 @@ def login_with_session(session_id: str) -> tuple[str, str, dict]:
             status.HTTP_400_BAD_REQUEST,
             "instagram_session_invalid",
             "Instagram rejected that session id. Make sure it is fresh and you are still "
-            "logged in on instagram.com.",
+            f"logged in on instagram.com. ({_exc_detail(exc)})",
         ) from exc
     return str(account.pk), account.username, cl.get_settings()
 
@@ -101,7 +135,12 @@ def login_with_credentials(
     Raises a 400 ``api_error`` with a clear message for the two-factor and challenge
     cases so the UI can tell the user what to do next.
     """
-    from instagrapi.exceptions import ChallengeRequired, TwoFactorRequired
+    from instagrapi.exceptions import (
+        BadPassword,
+        ChallengeRequired,
+        PleaseWaitFewMinutes,
+        TwoFactorRequired,
+    )
 
     cl = _client()
     try:
@@ -110,21 +149,36 @@ def login_with_credentials(
         raise api_error(
             status.HTTP_400_BAD_REQUEST,
             "instagram_2fa_required",
-            "Instagram asked for a two-factor verification code. Enter the code and try again.",
+            "Instagram asked for a two-factor verification code. Enter the code and try "
+            f"again. ({_exc_detail(exc)})",
         ) from exc
     except ChallengeRequired as exc:
         raise api_error(
             status.HTTP_400_BAD_REQUEST,
             "instagram_challenge_required",
-            "Instagram flagged this login for a security check. Confirm the login in the "
-            "Instagram app, then try again (or connect with a session id instead).",
+            "Instagram flagged this login for a security check — the \"This Was Me\" "
+            "prompt in the Instagram app. Confirm the login in the app, then try again, "
+            f"or connect with a session id instead. ({_exc_detail(exc)})",
+        ) from exc
+    except PleaseWaitFewMinutes as exc:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_login_failed",
+            "Instagram asked us to wait a few minutes before trying again. "
+            f"({_exc_detail(exc)})",
+        ) from exc
+    except BadPassword as exc:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_login_failed",
+            f"Instagram rejected that username or password. ({_exc_detail(exc)})",
         ) from exc
     except Exception as exc:
         logger.warning("Instagram credential login failed (%s).", type(exc).__name__)
         raise api_error(
             status.HTTP_400_BAD_REQUEST,
             "instagram_login_failed",
-            "Instagram rejected that username or password.",
+            f"Instagram login failed. ({_exc_detail(exc)})",
         ) from exc
     account = cl.account_info()
     return str(account.pk), account.username, cl.get_settings()

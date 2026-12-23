@@ -10,6 +10,7 @@ import sys
 import types
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -332,3 +333,98 @@ def test_restore_applies_proxy_to_restored_clients(monkeypatch: pytest.MonkeyPat
     client = instagram_private._restore(SETTINGS_PAYLOAD)
     assert client.proxy == "socks5://user:pass@proxy.example:1080"
     assert client.settings == SETTINGS_PAYLOAD
+
+
+# ---------- device settings + exact login error detail ----------
+
+
+def test_client_applies_modern_device_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fresh client is seeded with the pinned Android fingerprint before login."""
+    _fake_instagrapi(monkeypatch)
+    monkeypatch.delenv("INSTAGRAM_PROXY_URL", raising=False)
+    _isolated_settings(monkeypatch)
+
+    client = instagram_private._client()
+    assert client.settings is not None
+    assert client.settings["locale"] == "en_US"
+    device = client.settings["device_settings"]
+    assert device["model"] == "Pixel 8 Pro"
+    assert device["manufacturer"] == "Google/google"
+    assert device["android_version"] == 34
+
+
+def _fake_exceptions() -> types.ModuleType:
+    """A stand-in ``instagrapi.exceptions`` carrying the classes the service imports."""
+    module = types.ModuleType("instagrapi.exceptions")
+    for name in ("BadPassword", "ChallengeRequired", "PleaseWaitFewMinutes", "TwoFactorRequired"):
+        setattr(module, name, type(name, (Exception,), {}))
+    return module
+
+
+def _fake_instagrapi_raising(
+    monkeypatch: pytest.MonkeyPatch, exceptions_mod: types.ModuleType, exc: BaseException
+) -> None:
+    """Register a fake ``instagrapi`` whose ``Client.login`` raises ``exc``."""
+
+    class _RaisingClient:
+        def __init__(self) -> None:
+            self.proxy: str | None = None
+            self.settings: dict | None = None
+
+        def set_proxy(self, proxy: str) -> None:
+            self.proxy = proxy
+
+        def set_settings(self, settings: dict) -> None:
+            self.settings = settings
+
+        def login(self, username: str, password: str, verification_code: str = "") -> None:
+            raise exc
+
+    module = types.ModuleType("instagrapi")
+    module.Client = _RaisingClient
+    module.exceptions = exceptions_mod
+    monkeypatch.setitem(sys.modules, "instagrapi", module)
+    monkeypatch.setitem(sys.modules, "instagrapi.exceptions", exceptions_mod)
+
+
+@pytest.mark.parametrize(
+    ("exc_name", "expected_code"),
+    [
+        ("TwoFactorRequired", "instagram_2fa_required"),
+        ("ChallengeRequired", "instagram_challenge_required"),
+        ("PleaseWaitFewMinutes", "instagram_login_failed"),
+        ("BadPassword", "instagram_login_failed"),
+    ],
+)
+def test_login_with_credentials_maps_typed_errors(
+    monkeypatch: pytest.MonkeyPatch, exc_name: str, expected_code: str
+) -> None:
+    """Each typed login failure keeps its code and carries the class name + message."""
+    exceptions_mod = _fake_exceptions()
+    exc = getattr(exceptions_mod, exc_name)("raw-detail")
+    _fake_instagrapi_raising(monkeypatch, exceptions_mod, exc)
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials("user", "pw")
+
+    detail = excinfo.value.detail
+    assert detail["code"] == expected_code
+    assert f"{exc_name}: raw-detail" in detail["message"]
+
+
+def test_login_with_credentials_reports_generic_exception_detail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unexpected failure still surfaces the exact class name and raw message."""
+    exceptions_mod = _fake_exceptions()
+    _fake_instagrapi_raising(monkeypatch, exceptions_mod, RuntimeError("boom"))
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials("user", "pw")
+
+    detail = excinfo.value.detail
+    assert detail["code"] == "instagram_login_failed"
+    assert "RuntimeError: boom" in detail["message"]
+
