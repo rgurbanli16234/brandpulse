@@ -215,41 +215,73 @@ def login_with_session(session_id: str) -> tuple[str, str, dict]:
 # Instagram's browser login endpoints. ``login_with_credentials`` falls back to these
 # when the Android Bloks login returns a null payload, so a user can still sign in
 # with just a username and password instead of pasting a session cookie by hand.
-_WEB_LOGIN_PAGE_URL = "https://www.instagram.com/accounts/login/"
-_WEB_LOGIN_AJAX_URL = "https://www.instagram.com/api/v1/web/accounts/login/ajax/"
+_WEB_BASE_URL = "https://www.instagram.com"
+_WEB_LOGIN_PAGE_URL = f"{_WEB_BASE_URL}/accounts/login/"
+_WEB_LOGIN_AJAX_URL = f"{_WEB_BASE_URL}/api/v1/web/accounts/login/ajax/"
 _WEB_IG_APP_ID = "936619743392459"
 _WEB_LOGIN_TIMEOUT = 30.0
+# How long a pending checkpoint stays resumable before the user must start over.
+_WEB_CHALLENGE_TTL_SECONDS = 10 * 60
 # A plain desktop-browser UA: the web ajax login endpoint rejects the Android app UA.
 _WEB_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
+# Pending web-login checkpoints, keyed by the lower-cased username. When Instagram
+# answers the web login with a ``checkpoint_url`` the login cannot finish until the user
+# submits the 6-digit code it emails/texts, so we keep the cookies + csrf token from that
+# handshake and let the follow-up connect call (carrying ``verification_code``) resume it.
+_checkpoint_challenges: dict[str, dict[str, Any]] = {}
 
-def _web_login(username: str, password: str) -> tuple[dict, str | None]:
-    """Drive Instagram's browser login and return ``(json_body, sessionid)``.
+
+def _web_headers() -> dict[str, str]:
+    """The browser headers Instagram's web (ajax) endpoints expect."""
+    return {
+        "User-Agent": _WEB_USER_AGENT,
+        "X-IG-App-ID": _WEB_IG_APP_ID,
+        "X-Requested-With": "XMLHttpRequest",
+        "Referer": _WEB_LOGIN_PAGE_URL,
+        "Origin": _WEB_BASE_URL,
+    }
+
+
+def _web_client(cookies: dict[str, str] | None = None) -> httpx.Client:
+    """An ``httpx`` browser session egressing through the same proxy as the app.
+
+    Reusing one client (and its cookie jar) across the login POST and the checkpoint
+    GET/POST keeps Instagram's session cookies — ``csrftoken``, ``ig_did``, ``mid``,
+    ``datr`` — consistent through the whole handshake.
+    """
+    return httpx.Client(
+        proxy=get_settings().effective_instagram_proxy,
+        timeout=_WEB_LOGIN_TIMEOUT,
+        follow_redirects=True,
+        headers=_web_headers(),
+        cookies=cookies or {},
+    )
+
+
+def _challenge_headers(client: httpx.Client, url: str, fallback_csrf: str) -> dict[str, str]:
+    """The csrf / referer / origin headers a challenge POST needs."""
+    return {
+        "X-CSRFToken": client.cookies.get("csrftoken") or fallback_csrf,
+        "Referer": url,
+        "Origin": _WEB_BASE_URL,
+    }
+
+
+def _web_login(username: str, password: str) -> tuple[dict, str | None, dict[str, Any]]:
+    """Drive Instagram's browser login and return ``(json_body, sessionid, state)``.
 
     The legacy Android Bloks login now answers instagrapi's ``cl.login()`` with a null
     payload, so as a fallback we complete the login on the web over the *same* proxy:
     GET the login page to pick up the ``csrftoken`` the POST must echo, then POST the
     credentials to the ajax endpoint with an ``enc_password`` in Instagram's
-    browser-encryption format. The returned ``sessionid`` cookie is what instagrapi
-    needs to resume the account.
+    browser-encryption format. ``state`` carries the cookies + csrf token so a
+    ``checkpoint_url`` response can be resumed with the 6-digit code the user receives.
     """
-    proxy = get_settings().effective_instagram_proxy
-    base_headers = {
-        "User-Agent": _WEB_USER_AGENT,
-        "X-IG-App-ID": _WEB_IG_APP_ID,
-        "X-Requested-With": "XMLHttpRequest",
-        "Referer": _WEB_LOGIN_PAGE_URL,
-        "Origin": "https://www.instagram.com",
-    }
-    with httpx.Client(
-        proxy=proxy,
-        timeout=_WEB_LOGIN_TIMEOUT,
-        follow_redirects=True,
-        headers=base_headers,
-    ) as client:
+    with _web_client() as client:
         # The login page seeds the session cookies Instagram's ajax endpoint expects
         # (``csrftoken`` plus the browser-fingerprint trio ``ig_did`` / ``mid`` /
         # ``datr``). They land in the shared cookie jar, but we forward them explicitly
@@ -268,13 +300,14 @@ def _web_login(username: str, password: str) -> tuple[dict, str | None]:
             headers={
                 "X-CSRFToken": csrf_token,
                 "Referer": _WEB_LOGIN_PAGE_URL,
-                "Origin": "https://www.instagram.com",
+                "Origin": _WEB_BASE_URL,
             },
             cookies=seeded_cookies,
         )
         # ``csrftoken`` travels in its own header and ``sessionid`` marks success; keep
-        # them alongside the seeded fingerprint cookies rather than only the jar.
+        # the whole jar too so a checkpoint can be resumed later.
         sessionid = client.cookies.get("sessionid")
+        cookies = {cookie.name: cookie.value for cookie in client.cookies.jar}
 
     try:
         payload = response.json()
@@ -284,18 +317,98 @@ def _web_login(username: str, password: str) -> tuple[dict, str | None]:
             "instagram_login_failed",
             f"Instagram's web login returned an unreadable response. ({_exc_detail(exc)})",
         ) from exc
-    return payload, sessionid
+    return payload, sessionid, {"cookies": cookies, "csrf_token": csrf_token}
 
 
-def _web_login_fallback(cl: Any, username: str, password: str) -> None:
+def _trigger_web_checkpoint(challenge_url: str, state: dict[str, Any]) -> str | None:
+    """Open a ``checkpoint_url`` and either clear it or trigger the 6-digit code.
+
+    Instagram does *not* push this check to an existing app session, so we follow the
+    ``checkpoint_url`` ourselves: if the page auto-approves (or the GET already hands
+    back a ``sessionid``) the login is done; otherwise we ask Instagram to email/text
+    the code and return ``None`` to signal that the code is now pending.
+    """
+    url = f"{_WEB_BASE_URL}{challenge_url}"
+    with _web_client(state.get("cookies")) as client:
+        client.get(url)
+        sessionid = client.cookies.get("sessionid")
+        if sessionid:
+            return sessionid
+        # ``choice=1`` requests an email code, ``choice=0`` an SMS one. Either way
+        # Instagram sends the code and keeps the challenge open for ``security_code``.
+        client.post(
+            url,
+            data={"choice": "1"},
+            headers=_challenge_headers(client, url, state.get("csrf_token", "")),
+        )
+        state["cookies"] = {cookie.name: cookie.value for cookie in client.cookies.jar}
+    return None
+
+
+def _save_checkpoint(username: str, challenge_url: str, state: dict[str, Any]) -> None:
+    """Remember an in-flight challenge so the 6-digit code can resume it later."""
+    _checkpoint_challenges[username.lower()] = {
+        "challenge_url": challenge_url,
+        "cookies": state.get("cookies") or {},
+        "csrf_token": state.get("csrf_token", ""),
+        "username": username,
+        "created_at": time.time(),
+    }
+
+
+def _load_checkpoint(username: str) -> dict[str, Any] | None:
+    """The live challenge for ``username`` (dropped once it has gone stale)."""
+    record = _checkpoint_challenges.get(username.lower())
+    if record is None:
+        return None
+    if time.time() - record.get("created_at", 0.0) > _WEB_CHALLENGE_TTL_SECONDS:
+        _checkpoint_challenges.pop(username.lower(), None)
+        return None
+    return record
+
+
+def _clear_checkpoint(username: str) -> None:
+    _checkpoint_challenges.pop(username.lower(), None)
+
+
+def _submit_web_checkpoint_code(record: dict[str, Any], code: str) -> str | None:
+    """Post ``security_code`` to a saved challenge; return the ``sessionid`` or ``None``."""
+    url = f"{_WEB_BASE_URL}{record.get('challenge_url', '')}"
+    with _web_client(record.get("cookies")) as client:
+        client.post(
+            url,
+            data={"security_code": code},
+            headers=_challenge_headers(client, url, record.get("csrf_token", "")),
+        )
+        return client.cookies.get("sessionid")
+
+
+def _web_login_fallback(
+    cl: Any, username: str, password: str, verification_code: str | None = None
+) -> None:
     """Log in through Instagram's web handshake when the app login endpoint is broken.
 
     On success the returned ``sessionid`` is fed back into ``cl`` via
-    ``login_by_sessionid`` and the caller resolves the account and persists the
-    session. 2FA, checkpoint and wrong-password responses are translated into the same
-    machine-readable errors the UI already understands.
+    ``login_by_sessionid`` and the caller resolves the account and persists the session.
+    A ``checkpoint_url`` is followed up: if it clears on its own we finish, otherwise a
+    6-digit code is requested and the challenge kept for a follow-up call that supplies
+    ``verification_code``.
     """
-    payload, sessionid = _web_login(username, password)
+    pending = _load_checkpoint(username)
+    if pending is not None and verification_code:
+        sessionid = _submit_web_checkpoint_code(pending, verification_code)
+        if not sessionid:
+            raise api_error(
+                status.HTTP_400_BAD_REQUEST,
+                "instagram_checkpoint_code_invalid",
+                "Instagram rejected that security code. Check the 6-digit code it sent and "
+                "try again.",
+            )
+        _clear_checkpoint(username)
+        cl.login_by_sessionid(sessionid)
+        return
+
+    payload, sessionid, state = _web_login(username, password)
 
     if payload.get("two_factor_required"):
         info = payload.get("two_factor_info") or {}
@@ -305,12 +418,19 @@ def _web_login_fallback(cl: Any, username: str, password: str) -> None:
             "Instagram asked for a two-factor verification code. Enter the code and try "
             f"again. (two_factor_info={json.dumps(info)})",
         )
-    if payload.get("checkpoint_url"):
+    challenge_url = payload.get("checkpoint_url")
+    if challenge_url:
+        approved = _trigger_web_checkpoint(challenge_url, state)
+        if approved:
+            _clear_checkpoint(username)
+            cl.login_by_sessionid(approved)
+            return
+        _save_checkpoint(username, challenge_url, state)
         raise api_error(
             status.HTTP_400_BAD_REQUEST,
-            "instagram_checkpoint_required",
-            'Instagram flagged this login for a security check. Approve the "This Was Me" '
-            "prompt in the Instagram app, then retry, or connect with a session id instead.",
+            "instagram_checkpoint_code_required",
+            "Instagram needs a security check before this login can finish. We sent a "
+            "6-digit code to your email or phone — enter it here to connect your account.",
         )
     if not payload.get("authenticated"):
         # Don't flatten every rejection into a generic bad-password: echo the raw
@@ -412,7 +532,9 @@ def login_with_credentials(
                 "Instagram's app login returned a null payload; falling back to the web "
                 "login handshake."
             )
-            _web_login_fallback(cl, username, password)
+            _web_login_fallback(
+                cl, username, password, (verification_code or "").strip() or None
+            )
         else:
             logger.warning("Instagram credential login failed (%s).", type(exc).__name__)
             raise api_error(

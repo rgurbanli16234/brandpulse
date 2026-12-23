@@ -350,6 +350,9 @@ function InstagramSection() {
   const [igUsername, setIgUsername] = useState("");
   const [igPassword, setIgPassword] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
+  // Set when Instagram answers the login with a checkpoint: the form then prompts for
+  // the 6-digit security code it just sent (like the 2FA field) instead of a password.
+  const [checkpointPending, setCheckpointPending] = useState(false);
 
   const connectSession = useMutation({
     mutationFn: () =>
@@ -367,12 +370,21 @@ function InstagramSection() {
       setIgUsername("");
       setIgPassword("");
       setVerificationCode("");
+      setCheckpointPending(false);
       setSessionOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["instagram-status"] });
       await queryClient.invalidateQueries({ queryKey: ["business-profile"] });
       toast.success(t("app:settings.instagram.sessionConnectedToast"));
     },
-    onError: (error) => toast.error(errorMessage(error, t("app:settings.instagram.sessionFailed"))),
+    onError: (error) => {
+      // Instagram wants the 6-digit code it just sent — reveal the code field so the
+      // user can enter it; every other failure still surfaces as a toast.
+      if (error instanceof ApiError && error.code === "instagram_checkpoint_code_required") {
+        setCheckpointPending(true);
+        return;
+      }
+      toast.error(errorMessage(error, t("app:settings.instagram.sessionFailed")));
+    },
   });
 
   const sessionValid =
@@ -563,7 +575,10 @@ function InstagramSection() {
                 <form onSubmit={onSessionSubmit} className="space-y-4">
                   <Tabs
                     value={sessionMode}
-                    onValueChange={(value) => setSessionMode(value as "session" | "credentials")}
+                    onValueChange={(value) => {
+                      setSessionMode(value as "session" | "credentials");
+                      setCheckpointPending(false);
+                    }}
                   >
                     <TabsList className="grid w-full grid-cols-2 rounded-2xl bg-muted/20 p-1">
                       <TabsTrigger
@@ -621,7 +636,10 @@ function InstagramSection() {
                           autoComplete="off"
                           spellCheck={false}
                           value={igUsername}
-                          onChange={(event) => setIgUsername(event.target.value)}
+                          onChange={(event) => {
+                            setIgUsername(event.target.value);
+                            setCheckpointPending(false);
+                          }}
                           placeholder={t("app:settings.instagram.usernamePlaceholder")}
                           className={INPUT_CLASS}
                         />
@@ -644,21 +662,45 @@ function InstagramSection() {
                           className={INPUT_CLASS}
                         />
                       </div>
+                      {checkpointPending && (
+                        <Alert className="rounded-2xl border-none bg-primary/5 shadow-sm">
+                          <AlertTitle className="text-sm font-bold text-foreground">
+                            {t("app:settings.instagram.checkpointTitle")}
+                          </AlertTitle>
+                          <AlertDescription className="text-[11px] font-medium text-muted-foreground/60">
+                            {t("app:settings.instagram.checkpointHint")}
+                          </AlertDescription>
+                        </Alert>
+                      )}
                       <div className="space-y-2">
                         <Label
                           htmlFor="instagram-verification"
                           className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/30"
                         >
-                          {t("app:settings.instagram.verificationLabel")}
+                          {checkpointPending
+                            ? t("app:settings.instagram.checkpointCodeLabel")
+                            : t("app:settings.instagram.verificationLabel")}
                         </Label>
                         <Input
                           id="instagram-verification"
-                          autoComplete="off"
+                          autoComplete={checkpointPending ? "one-time-code" : "off"}
+                          inputMode={checkpointPending ? "numeric" : "text"}
+                          maxLength={checkpointPending ? 6 : undefined}
                           spellCheck={false}
                           value={verificationCode}
-                          onChange={(event) => setVerificationCode(event.target.value)}
-                          placeholder={t("app:settings.instagram.verificationPlaceholder")}
-                          className={INPUT_CLASS}
+                          onChange={(event) =>
+                            setVerificationCode(
+                              checkpointPending
+                                ? event.target.value.replace(/\D/g, "").slice(0, 6)
+                                : event.target.value,
+                            )
+                          }
+                          placeholder={
+                            checkpointPending
+                              ? t("app:settings.instagram.checkpointCodePlaceholder")
+                              : t("app:settings.instagram.verificationPlaceholder")
+                          }
+                          className={cn(INPUT_CLASS, checkpointPending && "tracking-[0.4em]")}
                         />
                       </div>
                     </TabsContent>

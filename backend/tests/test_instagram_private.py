@@ -752,11 +752,31 @@ def _fake_instagrapi_web_fallback(
 
 
 def _stub_web_login(
-    monkeypatch: pytest.MonkeyPatch, payload: dict, sessionid: str | None
+    monkeypatch: pytest.MonkeyPatch,
+    payload: dict,
+    sessionid: str | None,
+    *,
+    cookies: dict | None = None,
+    csrf_token: str = "csrf-token",
 ) -> None:
-    """Patch ``_web_login`` with a canned ``(payload, sessionid)`` response."""
+    """Patch ``_web_login`` with a canned ``(payload, sessionid, state)`` response."""
+    state = {"cookies": cookies or {"csrftoken": csrf_token}, "csrf_token": csrf_token}
     monkeypatch.setattr(
-        instagram_private, "_web_login", lambda username, password: (payload, sessionid)
+        instagram_private, "_web_login", lambda username, password: (payload, sessionid, state)
+    )
+
+
+def _stub_trigger_checkpoint(monkeypatch: pytest.MonkeyPatch, sessionid: str | None) -> None:
+    """Patch ``_trigger_web_checkpoint``: a sessionid means the challenge auto-cleared."""
+    monkeypatch.setattr(
+        instagram_private, "_trigger_web_checkpoint", lambda url, state: sessionid
+    )
+
+
+def _stub_submit_checkpoint(monkeypatch: pytest.MonkeyPatch, sessionid: str | None) -> None:
+    """Patch ``_submit_web_checkpoint_code`` with a canned sessionid (None = rejected)."""
+    monkeypatch.setattr(
+        instagram_private, "_submit_web_checkpoint_code", lambda record, code: sessionid
     )
 
 
@@ -827,22 +847,83 @@ def test_login_with_credentials_web_login_two_factor(
     assert "obfuscated_phone_number" in detail["message"]
 
 
-def test_login_with_credentials_web_login_checkpoint(
+def test_login_with_credentials_web_login_checkpoint_requires_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A checkpoint from the web login tells the user to approve 'This Was Me'."""
+    """A checkpoint that does not auto-clear asks the user for the 6-digit code."""
+    challenges: dict = {}
+    monkeypatch.setattr(instagram_private, "_checkpoint_challenges", challenges)
     _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
-    _stub_web_login(
-        monkeypatch,
-        {"authenticated": False, "checkpoint_url": "https://www.instagram.com/challenge/"},
-        None,
-    )
+    _stub_web_login(monkeypatch, {"checkpoint_url": "/challenge/"}, None)
+    _stub_trigger_checkpoint(monkeypatch, None)
     _isolated_settings(monkeypatch)
 
     with pytest.raises(HTTPException) as excinfo:
         instagram_private.login_with_credentials("submitted.user", "pw")
 
     detail = excinfo.value.detail
-    assert detail["code"] == "instagram_checkpoint_required"
-    assert "This Was Me" in detail["message"]
+    assert detail["code"] == "instagram_checkpoint_code_required"
+    assert "6-digit" in detail["message"]
+    # The challenge is remembered so the follow-up call can resume it with the code.
+    assert "submitted.user" in challenges
+    assert challenges["submitted.user"]["challenge_url"] == "/challenge/"
+
+
+def test_login_with_credentials_web_login_checkpoint_auto_approved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A checkpoint that already hands back a sessionid finishes the login directly."""
+    monkeypatch.setattr(instagram_private, "_checkpoint_challenges", {})
+    created = _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_web_login(monkeypatch, {"checkpoint_url": "/challenge/"}, None)
+    _stub_trigger_checkpoint(monkeypatch, "checkpoint-sessionid")
+    _isolated_settings(monkeypatch)
+
+    user_id, _username, _settings = instagram_private.login_with_credentials("submitted.user", "pw")
+
+    assert created[0].by_sessionid_calls == ["checkpoint-sessionid"]
+    assert user_id == "4400000042"
+
+
+def test_login_with_credentials_web_login_checkpoint_code_accepted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Submitting the 6-digit code to a saved challenge finishes the login."""
+    challenges: dict = {}
+    monkeypatch.setattr(instagram_private, "_checkpoint_challenges", challenges)
+    instagram_private._save_checkpoint(
+        "submitted.user", "/challenge/", {"cookies": {"csrftoken": "c"}, "csrf_token": "c"}
+    )
+    created = _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_submit_checkpoint(monkeypatch, "resumed-sessionid")
+    _isolated_settings(monkeypatch)
+
+    user_id, _username, _settings = instagram_private.login_with_credentials(
+        "submitted.user", "pw", verification_code="123456"
+    )
+
+    assert created[0].by_sessionid_calls == ["resumed-sessionid"]
+    assert user_id == "4400000042"
+    # The challenge is cleared once it has been consumed.
+    assert "submitted.user" not in challenges
+
+
+def test_login_with_credentials_web_login_checkpoint_code_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A rejected 6-digit code is reported so the user can retry it."""
+    monkeypatch.setattr(instagram_private, "_checkpoint_challenges", {})
+    instagram_private._save_checkpoint(
+        "submitted.user", "/challenge/", {"cookies": {}, "csrf_token": ""}
+    )
+    _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_submit_checkpoint(monkeypatch, None)
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials(
+            "submitted.user", "pw", verification_code="000000"
+        )
+
+    assert excinfo.value.detail["code"] == "instagram_checkpoint_code_invalid"
 
