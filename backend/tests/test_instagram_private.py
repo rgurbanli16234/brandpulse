@@ -379,6 +379,11 @@ def _fake_exceptions() -> types.ModuleType:
         "TwoFactorRequired",
     ):
         setattr(module, name, type(name, (Exception,), {}))
+    # ``ClientNotFoundError`` is a ``ClientError`` in instagrapi; keep that
+    # hierarchy so the tolerant account lookup is exercised via its parent class.
+    client_error = type("ClientError", (Exception,), {})
+    module.ClientError = client_error
+    module.ClientNotFoundError = type("ClientNotFoundError", (client_error,), {})
     return module
 
 
@@ -453,4 +458,100 @@ def test_login_with_credentials_reports_generic_exception_detail(
     detail = excinfo.value.detail
     assert detail["code"] == "instagram_login_failed"
     assert "RuntimeError: boom" in detail["message"]
+
+
+# ---------- tolerant account lookup after a successful login ----------
+
+
+class _AccountInfoNullClient:
+    """A client whose login succeeds but whose profile lookup returns no payload.
+
+    Mirrors Instagram answering a *successful* login with
+    ``ClientNotFoundError: Payload returned is null``. The session cookies are still
+    valid, so the login helpers must fall back to the id baked into the session
+    (``user_id`` / ``ds_user_id``) rather than throwing the session away.
+    """
+
+    def __init__(self, exc_type: type[BaseException], user_id: int, username: str) -> None:
+        self.proxy: str | None = None
+        self.settings: dict | None = None
+        self.user_agent: str | None = None
+        self.username = username
+        self._user_id = user_id
+        self._exc_type = exc_type
+
+    def set_proxy(self, proxy: str) -> None:
+        self.proxy = proxy
+
+    def set_settings(self, settings: dict) -> None:
+        self.settings = settings
+
+    def set_user_agent(self, user_agent: str = "") -> None:
+        self.user_agent = user_agent
+
+    def login(self, username: str, password: str, verification_code: str = "") -> bool:
+        return True
+
+    def login_by_sessionid(self, session_id: str) -> bool:
+        return True
+
+    @property
+    def user_id(self) -> int:
+        return self._user_id
+
+    def account_info(self) -> None:
+        raise self._exc_type("Payload returned is null")
+
+    def get_settings(self) -> dict:
+        return {"cookies": {"ds_user_id": str(self._user_id)}, "user_id": str(self._user_id)}
+
+
+def _fake_instagrapi_account_null(
+    monkeypatch: pytest.MonkeyPatch,
+    exceptions_mod: types.ModuleType,
+    *,
+    user_id: int = 4200000000,
+    username: str = "session.name",
+) -> None:
+    """Register a fake ``instagrapi`` whose login works but ``account_info`` is null."""
+
+    class _Client(_AccountInfoNullClient):
+        def __init__(self) -> None:
+            super().__init__(exceptions_mod.ClientNotFoundError, user_id, username)
+
+    module = types.ModuleType("instagrapi")
+    module.Client = _Client
+    module.exceptions = exceptions_mod
+    monkeypatch.setitem(sys.modules, "instagrapi", module)
+    monkeypatch.setitem(sys.modules, "instagrapi.exceptions", exceptions_mod)
+
+
+def test_login_with_credentials_falls_back_when_account_info_is_null(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A null profile payload no longer fails the login; the session still saves."""
+    _fake_instagrapi_account_null(monkeypatch, _fake_exceptions(), user_id=4200000042)
+    _isolated_settings(monkeypatch)
+
+    user_id, username, settings = instagram_private.login_with_credentials("submitted.user", "pw")
+
+    assert user_id == "4200000042"
+    assert username == "submitted.user"
+    assert settings["user_id"] == "4200000042"
+
+
+def test_login_with_session_falls_back_when_account_info_is_null(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The session id path keeps the id from ``ds_user_id`` and the known username."""
+    _fake_instagrapi_account_null(
+        monkeypatch, _fake_exceptions(), user_id=4200000077, username="session.name"
+    )
+    _isolated_settings(monkeypatch)
+
+    user_id, username, settings = instagram_private.login_with_session("x" * 40)
+
+    assert user_id == "4200000077"
+    assert username == "session.name"
+    assert settings["cookies"]["ds_user_id"] == "4200000077"
 

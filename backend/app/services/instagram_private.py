@@ -135,6 +135,36 @@ def decode_session(token: str) -> dict:
     return json.loads(token[len(SESSION_PREFIX) :])
 
 
+def _resolve_account(cl: Any, submitted_username: str | None = None) -> tuple[str, str]:
+    """Resolve ``(user_id, username)`` for a freshly logged-in client, tolerantly.
+
+    A *successful* login is sometimes followed by a profile lookup that Instagram
+    answers with ``ClientNotFoundError: Payload returned is null`` — a transient
+    server-side blip, not a bad session. The session cookies are already valid at
+    that point, so rather than discarding a working session we fall back to the id
+    baked into it (``ds_user_id``) and the username we already know (the one the
+    caller submitted, else ``cl.username``).
+    """
+    from instagrapi.exceptions import ClientError, ClientNotFoundError
+
+    try:
+        account = cl.account_info()
+        return str(account.pk), str(account.username)
+    except (ClientNotFoundError, ClientError) as exc:
+        logger.warning(
+            "Instagram account lookup returned no payload (%s); using session data.",
+            type(exc).__name__,
+        )
+
+    try:
+        raw_id = cl.user_id
+    except (AttributeError, TypeError, ValueError):
+        raw_id = None
+    user_id = str(raw_id) if raw_id else ""
+    username = submitted_username or getattr(cl, "username", None) or ""
+    return user_id, str(username)
+
+
 def login_with_session(session_id: str) -> tuple[str, str, dict]:
     """Log in with an Instagram ``sessionid`` cookie.
 
@@ -144,7 +174,6 @@ def login_with_session(session_id: str) -> tuple[str, str, dict]:
     cl = _client()
     try:
         cl.login_by_sessionid(session_id.strip())
-        account = cl.account_info()
     except Exception as exc:  # invalid cookie / network / API rejection
         logger.warning("Instagram session login failed (%s).", type(exc).__name__)
         raise api_error(
@@ -153,7 +182,8 @@ def login_with_session(session_id: str) -> tuple[str, str, dict]:
             "Instagram rejected that session id. Make sure it is fresh and you are still "
             f"logged in on instagram.com. ({_exc_detail(exc)})",
         ) from exc
-    return str(account.pk), account.username, cl.get_settings()
+    user_id, username = _resolve_account(cl)
+    return user_id, username, cl.get_settings()
 
 
 def login_with_credentials(
@@ -218,8 +248,8 @@ def login_with_credentials(
             "instagram_login_failed",
             f"Instagram login failed. ({_exc_detail(exc)})",
         ) from exc
-    account = cl.account_info()
-    return str(account.pk), account.username, cl.get_settings()
+    user_id, resolved_username = _resolve_account(cl, username)
+    return user_id, resolved_username, cl.get_settings()
 
 
 def _restore(settings_dict: dict) -> Any:
