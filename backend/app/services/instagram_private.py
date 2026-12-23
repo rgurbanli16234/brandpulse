@@ -250,14 +250,30 @@ def _web_login(username: str, password: str) -> tuple[dict, str | None]:
         follow_redirects=True,
         headers=base_headers,
     ) as client:
+        # The login page seeds the session cookies Instagram's ajax endpoint expects
+        # (``csrftoken`` plus the browser-fingerprint trio ``ig_did`` / ``mid`` /
+        # ``datr``). They land in the shared cookie jar, but we forward them explicitly
+        # on the POST so the handshake always carries them even if the jar is cleared.
         client.get(_WEB_LOGIN_PAGE_URL)
         csrf_token = client.cookies.get("csrftoken", "")
+        seeded_cookies = {
+            name: value
+            for name in ("ig_did", "mid", "datr")
+            if (value := client.cookies.get(name))
+        }
         enc_password = f"#PWD_INSTAGRAM_BROWSER:0:{int(time.time())}:{password}"
         response = client.post(
             _WEB_LOGIN_AJAX_URL,
             data={"username": username, "enc_password": enc_password},
-            headers={"X-CSRFToken": csrf_token},
+            headers={
+                "X-CSRFToken": csrf_token,
+                "Referer": _WEB_LOGIN_PAGE_URL,
+                "Origin": "https://www.instagram.com",
+            },
+            cookies=seeded_cookies,
         )
+        # ``csrftoken`` travels in its own header and ``sessionid`` marks success; keep
+        # them alongside the seeded fingerprint cookies rather than only the jar.
         sessionid = client.cookies.get("sessionid")
 
     try:
@@ -297,10 +313,17 @@ def _web_login_fallback(cl: Any, username: str, password: str) -> None:
             "prompt in the Instagram app, then retry, or connect with a session id instead.",
         )
     if not payload.get("authenticated"):
+        # Don't flatten every rejection into a generic bad-password: echo the raw
+        # fields Instagram sent so we can tell a real credential failure apart from a
+        # web-login format / CSRF / FRL-prompt response.
+        raw = {
+            key: payload.get(key)
+            for key in ("status", "user", "message", "error_type", "frl_authorization_details")
+        }
         raise api_error(
             status.HTTP_400_BAD_REQUEST,
             "instagram_bad_password",
-            "Instagram rejected that username or password.",
+            f"Instagram rejected that username or password. (raw_response={json.dumps(raw)})",
         )
     if not sessionid:
         raise api_error(

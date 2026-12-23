@@ -779,16 +779,32 @@ def test_login_with_credentials_falls_back_to_web_login(
 def test_login_with_credentials_web_login_wrong_password(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A rejected web login is reported as a bad password, not a generic failure."""
+    """A rejected web login is reported as a bad password, with the raw response echoed."""
     _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
-    _stub_web_login(monkeypatch, {"authenticated": False, "user": True}, None)
+    _stub_web_login(
+        monkeypatch,
+        {
+            "authenticated": False,
+            "status": "ok",
+            "user": True,
+            "message": "The password you entered is incorrect.",
+            "error_type": "bad_password",
+        },
+        None,
+    )
     _isolated_settings(monkeypatch)
 
     with pytest.raises(HTTPException) as excinfo:
         instagram_private.login_with_credentials("submitted.user", "wrong")
 
     assert excinfo.value.status_code == 400
-    assert excinfo.value.detail["code"] == "instagram_bad_password"
+    detail = excinfo.value.detail
+    assert detail["code"] == "instagram_bad_password"
+    # The raw Instagram fields are echoed so a credential failure is distinguishable
+    # from a web-login format / CSRF / FRL-prompt response.
+    assert "raw_response=" in detail["message"]
+    assert '"message": "The password you entered is incorrect."' in detail["message"]
+    assert '"error_type": "bad_password"' in detail["message"]
 
 
 def test_login_with_credentials_web_login_two_factor(
