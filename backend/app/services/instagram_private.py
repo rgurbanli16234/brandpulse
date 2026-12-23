@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
+import httpx
 from fastapi import status
 
 from ..config import get_settings
@@ -210,6 +212,107 @@ def login_with_session(session_id: str) -> tuple[str, str, dict]:
     return user_id, username, cl.get_settings()
 
 
+# Instagram's browser login endpoints. ``login_with_credentials`` falls back to these
+# when the Android Bloks login returns a null payload, so a user can still sign in
+# with just a username and password instead of pasting a session cookie by hand.
+_WEB_LOGIN_PAGE_URL = "https://www.instagram.com/accounts/login/"
+_WEB_LOGIN_AJAX_URL = "https://www.instagram.com/api/v1/web/accounts/login/ajax/"
+_WEB_IG_APP_ID = "936619743392459"
+_WEB_LOGIN_TIMEOUT = 30.0
+# A plain desktop-browser UA: the web ajax login endpoint rejects the Android app UA.
+_WEB_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+def _web_login(username: str, password: str) -> tuple[dict, str | None]:
+    """Drive Instagram's browser login and return ``(json_body, sessionid)``.
+
+    The legacy Android Bloks login now answers instagrapi's ``cl.login()`` with a null
+    payload, so as a fallback we complete the login on the web over the *same* proxy:
+    GET the login page to pick up the ``csrftoken`` the POST must echo, then POST the
+    credentials to the ajax endpoint with an ``enc_password`` in Instagram's
+    browser-encryption format. The returned ``sessionid`` cookie is what instagrapi
+    needs to resume the account.
+    """
+    proxy = get_settings().effective_instagram_proxy
+    base_headers = {
+        "User-Agent": _WEB_USER_AGENT,
+        "X-IG-App-ID": _WEB_IG_APP_ID,
+        "X-Requested-With": "XMLHttpRequest",
+        "Referer": _WEB_LOGIN_PAGE_URL,
+        "Origin": "https://www.instagram.com",
+    }
+    with httpx.Client(
+        proxy=proxy,
+        timeout=_WEB_LOGIN_TIMEOUT,
+        follow_redirects=True,
+        headers=base_headers,
+    ) as client:
+        client.get(_WEB_LOGIN_PAGE_URL)
+        csrf_token = client.cookies.get("csrftoken", "")
+        enc_password = f"#PWD_INSTAGRAM_BROWSER:0:{int(time.time())}:{password}"
+        response = client.post(
+            _WEB_LOGIN_AJAX_URL,
+            data={"username": username, "enc_password": enc_password},
+            headers={"X-CSRFToken": csrf_token},
+        )
+        sessionid = client.cookies.get("sessionid")
+
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_login_failed",
+            f"Instagram's web login returned an unreadable response. ({_exc_detail(exc)})",
+        ) from exc
+    return payload, sessionid
+
+
+def _web_login_fallback(cl: Any, username: str, password: str) -> None:
+    """Log in through Instagram's web handshake when the app login endpoint is broken.
+
+    On success the returned ``sessionid`` is fed back into ``cl`` via
+    ``login_by_sessionid`` and the caller resolves the account and persists the
+    session. 2FA, checkpoint and wrong-password responses are translated into the same
+    machine-readable errors the UI already understands.
+    """
+    payload, sessionid = _web_login(username, password)
+
+    if payload.get("two_factor_required"):
+        info = payload.get("two_factor_info") or {}
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_2fa_required",
+            "Instagram asked for a two-factor verification code. Enter the code and try "
+            f"again. (two_factor_info={json.dumps(info)})",
+        )
+    if payload.get("checkpoint_url"):
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_checkpoint_required",
+            'Instagram flagged this login for a security check. Approve the "This Was Me" '
+            "prompt in the Instagram app, then retry, or connect with a session id instead.",
+        )
+    if not payload.get("authenticated"):
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_bad_password",
+            "Instagram rejected that username or password.",
+        )
+    if not sessionid:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_login_endpoint_broken",
+            "Instagram's web login succeeded but did not return a session cookie. Paste "
+            "your Instagram sessionid cookie into the Session Cookie field instead — that "
+            "path (login_by_sessionid) skips the login endpoint that is failing.",
+        )
+    cl.login_by_sessionid(sessionid)
+
+
 def login_with_credentials(
     username: str, password: str, verification_code: str | None = None
 ) -> tuple[str, str, dict]:
@@ -278,15 +381,15 @@ def login_with_credentials(
                 "continuing with the captured session."
             )
         elif "Payload returned is null" in str(exc):
-            logger.warning("Instagram password login returned a null payload and no session.")
-            raise api_error(
-                status.HTTP_400_BAD_REQUEST,
-                "instagram_login_endpoint_broken",
-                "Instagram returned an empty response to the password login, so no session "
-                "was created. Paste your Instagram sessionid cookie into the Session Cookie "
-                "field instead — that path (login_by_sessionid) skips the login endpoint "
-                f"that is failing. ({_exc_detail(exc)})",
-            ) from exc
+            # The Android Bloks login endpoint answered with nothing, so no session was
+            # created. Rather than sending the user off to copy a cookie by hand,
+            # complete the same login on the web and feed the resulting ``sessionid``
+            # back into this client, then fall through to ``_resolve_account``.
+            logger.warning(
+                "Instagram's app login returned a null payload; falling back to the web "
+                "login handshake."
+            )
+            _web_login_fallback(cl, username, password)
         else:
             logger.warning("Instagram credential login failed (%s).", type(exc).__name__)
             raise api_error(

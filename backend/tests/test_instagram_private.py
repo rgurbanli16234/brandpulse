@@ -649,8 +649,9 @@ def test_login_with_credentials_treats_null_payload_as_success_when_session_exis
 def test_login_with_credentials_reports_broken_endpoint_when_no_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Without a session, the user is told to paste their sessionid cookie instead."""
-    _fake_instagrapi_null_login(monkeypatch, _fake_exceptions(), established=False)
+    """When even the web fallback yields no session, the user is told to paste a cookie."""
+    _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_web_login(monkeypatch, {"authenticated": True}, None)
     _isolated_settings(monkeypatch)
 
     with pytest.raises(HTTPException) as excinfo:
@@ -661,4 +662,171 @@ def test_login_with_credentials_reports_broken_endpoint_when_no_session(
     assert detail["code"] == "instagram_login_endpoint_broken"
     assert "sessionid" in detail["message"]
     assert "Session Cookie" in detail["message"]
+
+
+# ---------- web-login fallback when cl.login() returns a null payload ----------
+
+
+class _WebFallbackClient:
+    """A client whose app login fails null but accepts a web ``sessionid``.
+
+    Mirrors the fallback path: ``login`` raises the 2026 null-payload error with no
+    session, so the service drives Instagram's browser handshake and feeds the
+    resulting ``sessionid`` into ``login_by_sessionid``. Once that id is set the
+    account resolves through ``account_info`` as it would after a normal login.
+    """
+
+    def __init__(
+        self, exc_type: type[BaseException], account_pk: int, account_username: str
+    ) -> None:
+        self.proxy: str | None = None
+        self.settings: dict | None = None
+        self.user_agent: str | None = None
+        self.username = ""
+        self.session_id: str | None = None
+        self.by_sessionid_calls: list[str] = []
+        self._exc_type = exc_type
+        self._account_pk = account_pk
+        self._account_username = account_username
+
+    def set_proxy(self, proxy: str) -> None:
+        self.proxy = proxy
+
+    def set_settings(self, settings: dict) -> None:
+        self.settings = settings
+
+    def set_user_agent(self, user_agent: str = "") -> None:
+        self.user_agent = user_agent
+
+    def login(self, username: str, password: str, verification_code: str = "") -> None:
+        raise self._exc_type(_NULL_PAYLOAD_MESSAGE)
+
+    @property
+    def user_id(self) -> int | None:
+        return None
+
+    @property
+    def cookie_dict(self) -> dict:
+        return {}
+
+    @property
+    def authorization_data(self) -> dict:
+        return {}
+
+    def login_by_sessionid(self, session_id: str) -> bool:
+        self.session_id = session_id
+        self.by_sessionid_calls.append(session_id)
+        return True
+
+    def account_info(self) -> types.SimpleNamespace:
+        return types.SimpleNamespace(pk=self._account_pk, username=self._account_username)
+
+    def get_settings(self) -> dict:
+        return {
+            "cookies": {"sessionid": self.session_id},
+            "user_id": str(self._account_pk),
+        }
+
+
+def _fake_instagrapi_web_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    exceptions_mod: types.ModuleType,
+    *,
+    account_pk: int = 4400000042,
+    account_username: str = "web.name",
+) -> list[_WebFallbackClient]:
+    """Register a fake ``instagrapi`` for the web fallback; return the clients created."""
+    created: list[_WebFallbackClient] = []
+
+    class _Client(_WebFallbackClient):
+        def __init__(self) -> None:
+            super().__init__(exceptions_mod.ClientNotFoundError, account_pk, account_username)
+            created.append(self)
+
+    module = types.ModuleType("instagrapi")
+    module.Client = _Client
+    module.exceptions = exceptions_mod
+    monkeypatch.setitem(sys.modules, "instagrapi", module)
+    monkeypatch.setitem(sys.modules, "instagrapi.exceptions", exceptions_mod)
+    return created
+
+
+def _stub_web_login(
+    monkeypatch: pytest.MonkeyPatch, payload: dict, sessionid: str | None
+) -> None:
+    """Patch ``_web_login`` with a canned ``(payload, sessionid)`` response."""
+    monkeypatch.setattr(
+        instagram_private, "_web_login", lambda username, password: (payload, sessionid)
+    )
+
+
+def test_login_with_credentials_falls_back_to_web_login(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A null app-login payload drives the browser handshake and a session login."""
+    created = _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_web_login(monkeypatch, {"authenticated": True}, "web-sessionid")
+    _isolated_settings(monkeypatch)
+
+    user_id, username, settings = instagram_private.login_with_credentials("submitted.user", "pw")
+
+    assert created[0].by_sessionid_calls == ["web-sessionid"]
+    assert user_id == "4400000042"
+    assert username == "web.name"
+    assert settings["cookies"]["sessionid"] == "web-sessionid"
+
+
+def test_login_with_credentials_web_login_wrong_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A rejected web login is reported as a bad password, not a generic failure."""
+    _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_web_login(monkeypatch, {"authenticated": False, "user": True}, None)
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials("submitted.user", "wrong")
+
+    assert excinfo.value.status_code == 400
+    assert excinfo.value.detail["code"] == "instagram_bad_password"
+
+
+def test_login_with_credentials_web_login_two_factor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 2FA challenge from the web login surfaces as ``instagram_2fa_required``."""
+    _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_web_login(
+        monkeypatch,
+        {"two_factor_required": True, "two_factor_info": {"obfuscated_phone_number": "+1 ***"}},
+        None,
+    )
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials("submitted.user", "pw")
+
+    detail = excinfo.value.detail
+    assert detail["code"] == "instagram_2fa_required"
+    assert "obfuscated_phone_number" in detail["message"]
+
+
+def test_login_with_credentials_web_login_checkpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A checkpoint from the web login tells the user to approve 'This Was Me'."""
+    _fake_instagrapi_web_fallback(monkeypatch, _fake_exceptions())
+    _stub_web_login(
+        monkeypatch,
+        {"authenticated": False, "checkpoint_url": "https://www.instagram.com/challenge/"},
+        None,
+    )
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials("submitted.user", "pw")
+
+    detail = excinfo.value.detail
+    assert detail["code"] == "instagram_checkpoint_required"
+    assert "This Was Me" in detail["message"]
 
