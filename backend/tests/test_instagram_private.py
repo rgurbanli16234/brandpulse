@@ -279,12 +279,16 @@ class _FakeClient:
     def __init__(self) -> None:
         self.proxy: str | None = None
         self.settings: dict | None = None
+        self.user_agent: str | None = None
 
     def set_proxy(self, proxy: str) -> None:
         self.proxy = proxy
 
     def set_settings(self, settings: dict) -> None:
         self.settings = settings
+
+    def set_user_agent(self, user_agent: str = "") -> None:
+        self.user_agent = user_agent
 
 
 def _isolated_settings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -350,11 +354,18 @@ def test_client_applies_modern_device_settings(monkeypatch: pytest.MonkeyPatch) 
     device = client.settings["device_settings"]
     assert device["model"] == "Pixel 8 Pro"
     assert device["manufacturer"] == "Google/google"
-    assert device["android_version"] == 34
-    # The app version triple must be present so the client never reports a blank
-    # (and therefore rejected) version to Instagram.
-    assert device["app_version"]
-    assert device["version_code"]
+    assert device["android_version"] == 35
+    # The pinned app profile must be a current release, not instagrapi's older
+    # bundled default — a stale version makes Instagram reject the login.
+    assert device["app_version"] == "465.0.0.48.92"
+    assert device["version_code"] == "748291045"
+    assert device["bloks_versioning_id"]
+    # The user agent is set explicitly after ``set_settings`` so instagrapi cannot
+    # overwrite it with the version it knows about.
+    assert client.user_agent == (
+        "Instagram 465.0.0.48.92 Android (35/15; 480dpi; 1344x2992; Google/google; "
+        "Pixel 8 Pro; husky; husky; en_US; 748291045)"
+    )
 
 
 def _fake_exceptions() -> types.ModuleType:
@@ -380,12 +391,16 @@ def _fake_instagrapi_raising(
         def __init__(self) -> None:
             self.proxy: str | None = None
             self.settings: dict | None = None
+            self.user_agent: str | None = None
 
         def set_proxy(self, proxy: str) -> None:
             self.proxy = proxy
 
         def set_settings(self, settings: dict) -> None:
             self.settings = settings
+
+        def set_user_agent(self, user_agent: str = "") -> None:
+            self.user_agent = user_agent
 
         def login(self, username: str, password: str, verification_code: str = "") -> None:
             raise exc
