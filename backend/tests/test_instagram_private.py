@@ -351,12 +351,22 @@ def test_client_applies_modern_device_settings(monkeypatch: pytest.MonkeyPatch) 
     assert device["model"] == "Pixel 8 Pro"
     assert device["manufacturer"] == "Google/google"
     assert device["android_version"] == 34
+    # The app version triple must be present so the client never reports a blank
+    # (and therefore rejected) version to Instagram.
+    assert device["app_version"]
+    assert device["version_code"]
 
 
 def _fake_exceptions() -> types.ModuleType:
     """A stand-in ``instagrapi.exceptions`` carrying the classes the service imports."""
     module = types.ModuleType("instagrapi.exceptions")
-    for name in ("BadPassword", "ChallengeRequired", "PleaseWaitFewMinutes", "TwoFactorRequired"):
+    for name in (
+        "BadPassword",
+        "ChallengeRequired",
+        "ClientNeedsUpgradeError",
+        "PleaseWaitFewMinutes",
+        "TwoFactorRequired",
+    ):
         setattr(module, name, type(name, (Exception,), {}))
     return module
 
@@ -392,6 +402,7 @@ def _fake_instagrapi_raising(
     [
         ("TwoFactorRequired", "instagram_2fa_required"),
         ("ChallengeRequired", "instagram_challenge_required"),
+        ("ClientNeedsUpgradeError", "instagram_client_outdated"),
         ("PleaseWaitFewMinutes", "instagram_login_failed"),
         ("BadPassword", "instagram_login_failed"),
     ],

@@ -31,13 +31,13 @@ DEFAULT_LIMIT_POSTS = 10
 # Upper bound on comments collected in a single sync (mirrors the Meta path).
 MAX_COMMENTS = 100
 
-# A current Android device fingerprint. Fresh instagrapi clients fall back to the
-# library default device; pinning an explicit, up-to-date profile keeps the
-# fingerprint modern and consistent, which cuts down on the security checkpoints
-# Instagram raises for stale or obviously generic devices. Only the hardware fields
-# are set here — instagrapi fills ``app_version`` and its matching ``version_code``
-# / ``bloks_versioning_id`` so that triple always stays consistent.
-_DEVICE_SETTINGS: dict[str, Any] = {
+# The Android hardware a fresh client reports. The app version triple
+# (``app_version`` / ``version_code`` / ``bloks_versioning_id``) is *not* pinned
+# here — it is read from instagrapi's own ``config`` at call time so the
+# fingerprint tracks the installed library. A hand-pinned app version is exactly
+# what drifts stale and makes Instagram answer a login with
+# ``ClientNeedsUpgradeError`` ("upgrade your app to log in").
+_DEVICE_HARDWARE: dict[str, Any] = {
     "android_version": 34,
     "android_release": "14",
     "dpi": "480dpi",
@@ -48,6 +48,39 @@ _DEVICE_SETTINGS: dict[str, Any] = {
     "cpu": "husky",
 }
 
+# Last-resort app profile, only used when instagrapi's ``config`` cannot be read
+# (dependency missing or stubbed out). Mirrors the newest release the pinned
+# instagrapi ships with, so the fallback is modern rather than ancient.
+_FALLBACK_APP_PROFILE: dict[str, Any] = {
+    "app_version": "449.0.0.52.84",
+    "version_code": "1079242191",
+    "bloks_versioning_id": "799db3e387d7a21a19c72918b8698b6cd28a1516ade363792c100ed45a0f9f0b",
+}
+
+
+def _device_settings() -> dict[str, Any]:
+    """A current Android device fingerprint for a login.
+
+    Instagram rejects logins whose reported app version is out of date with
+    ``ClientNeedsUpgradeError``. Reading the app profile from instagrapi's own
+    ``config`` keeps ``app_version`` / ``version_code`` / ``bloks_versioning_id``
+    in step with the installed library, so the client always advertises a release
+    Instagram still supports (and the ``user_agent`` instagrapi derives from it
+    matches).
+    """
+    device = dict(_DEVICE_HARDWARE)
+    try:
+        from instagrapi import config as ig_config
+    except ImportError:  # optional dependency missing / stubbed out in tests
+        device.update(_FALLBACK_APP_PROFILE)
+        return device
+    device.update(getattr(ig_config, "DEVICE_SETTINGS", {}))
+    app_profile = getattr(ig_config, "APP_SETTINGS", {}).get(
+        getattr(ig_config, "DEFAULT_APP_VERSION", None)
+    )
+    device.update(app_profile or _FALLBACK_APP_PROFILE)
+    return device
+
 
 def _exc_detail(exc: BaseException) -> str:
     """The exact exception class name plus its raw message, for surfacing to users."""
@@ -55,14 +88,16 @@ def _exc_detail(exc: BaseException) -> str:
 
 
 def _apply_device_settings(cl: Any) -> None:
-    """Seed ``cl`` with realistic modern Android device settings before login.
+    """Seed ``cl`` with a realistic, current Android device fingerprint before login.
 
     The login helpers call this on every fresh client so a password / session id
-    login looks like the official Android app (current device, locale and freshly
-    generated device ids) instead of a blank fingerprint — one of the main reasons
-    Instagram answers a login with a security checkpoint.
+    login looks like the official Android app (current device and app version,
+    locale, freshly generated device ids) instead of a blank or stale fingerprint —
+    one of the main reasons Instagram answers a login with a security checkpoint or
+    ``ClientNeedsUpgradeError``. instagrapi derives the ``user_agent`` from
+    ``device_settings``, so the shipped fingerprint and the user agent agree.
     """
-    cl.set_settings({"device_settings": dict(_DEVICE_SETTINGS), "locale": "en_US"})
+    cl.set_settings({"device_settings": _device_settings(), "locale": "en_US"})
 
 
 def _apply_proxy(cl: Any) -> None:
@@ -138,6 +173,7 @@ def login_with_credentials(
     from instagrapi.exceptions import (
         BadPassword,
         ChallengeRequired,
+        ClientNeedsUpgradeError,
         PleaseWaitFewMinutes,
         TwoFactorRequired,
     )
@@ -145,6 +181,14 @@ def login_with_credentials(
     cl = _client()
     try:
         cl.login(username.strip(), password, verification_code=(verification_code or "").strip())
+    except ClientNeedsUpgradeError as exc:
+        raise api_error(
+            status.HTTP_400_BAD_REQUEST,
+            "instagram_client_outdated",
+            "Instagram rejected this login because the app version we report is out of "
+            "date. Update the instagrapi dependency (or the pinned device settings) to a "
+            f"current release. ({_exc_detail(exc)})",
+        ) from exc
     except TwoFactorRequired as exc:
         raise api_error(
             status.HTTP_400_BAD_REQUEST,
