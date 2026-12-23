@@ -555,3 +555,110 @@ def test_login_with_session_falls_back_when_account_info_is_null(
     assert username == "session.name"
     assert settings["cookies"]["ds_user_id"] == "4200000077"
 
+
+# ---------- null payload raised by cl.login() itself ----------
+
+_NULL_PAYLOAD_MESSAGE = "Payload returned is null. A server error field_exception occured."
+
+
+class _NullLoginClient:
+    """A client whose ``login()`` raises the 2026 null-payload error.
+
+    Instagram's ``accounts/login/`` endpoint returns a null payload that instagrapi
+    surfaces as ``ClientNotFoundError`` — sometimes *after* it has already stored the
+    session. ``established`` models that: when true, ``user_id`` / the ``sessionid``
+    cookie are populated and the login helpers must treat the login as a success.
+    """
+
+    def __init__(self, exc_type: type[BaseException], user_id: int, *, established: bool) -> None:
+        self.proxy: str | None = None
+        self.settings: dict | None = None
+        self.user_agent: str | None = None
+        self.username = "session.name"
+        self._exc_type = exc_type
+        self._user_id = user_id
+        self._established = established
+
+    def set_proxy(self, proxy: str) -> None:
+        self.proxy = proxy
+
+    def set_settings(self, settings: dict) -> None:
+        self.settings = settings
+
+    def set_user_agent(self, user_agent: str = "") -> None:
+        self.user_agent = user_agent
+
+    def login(self, username: str, password: str, verification_code: str = "") -> None:
+        raise self._exc_type(_NULL_PAYLOAD_MESSAGE)
+
+    @property
+    def user_id(self) -> int | None:
+        return self._user_id if self._established else None
+
+    @property
+    def cookie_dict(self) -> dict:
+        return {"sessionid": "cookie-session"} if self._established else {}
+
+    @property
+    def authorization_data(self) -> dict:
+        return {}
+
+    def account_info(self) -> None:
+        raise self._exc_type(_NULL_PAYLOAD_MESSAGE)
+
+    def get_settings(self) -> dict:
+        return {"cookies": {"ds_user_id": str(self._user_id)}, "user_id": str(self._user_id)}
+
+
+def _fake_instagrapi_null_login(
+    monkeypatch: pytest.MonkeyPatch,
+    exceptions_mod: types.ModuleType,
+    *,
+    established: bool,
+    user_id: int = 4300000000,
+) -> None:
+    """Register a fake ``instagrapi`` whose ``login`` raises the null-payload error."""
+
+    class _Client(_NullLoginClient):
+        def __init__(self) -> None:
+            super().__init__(exceptions_mod.ClientNotFoundError, user_id, established=established)
+
+    module = types.ModuleType("instagrapi")
+    module.Client = _Client
+    module.exceptions = exceptions_mod
+    monkeypatch.setitem(sys.modules, "instagrapi", module)
+    monkeypatch.setitem(sys.modules, "instagrapi.exceptions", exceptions_mod)
+
+
+def test_login_with_credentials_treats_null_payload_as_success_when_session_exists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A null login payload with a live session proceeds instead of failing."""
+    _fake_instagrapi_null_login(
+        monkeypatch, _fake_exceptions(), established=True, user_id=4300000042
+    )
+    _isolated_settings(monkeypatch)
+
+    user_id, username, settings = instagram_private.login_with_credentials("submitted.user", "pw")
+
+    assert user_id == "4300000042"
+    assert username == "submitted.user"
+    assert settings["user_id"] == "4300000042"
+
+
+def test_login_with_credentials_reports_broken_endpoint_when_no_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without a session, the user is told to paste their sessionid cookie instead."""
+    _fake_instagrapi_null_login(monkeypatch, _fake_exceptions(), established=False)
+    _isolated_settings(monkeypatch)
+
+    with pytest.raises(HTTPException) as excinfo:
+        instagram_private.login_with_credentials("submitted.user", "pw")
+
+    assert excinfo.value.status_code == 400
+    detail = excinfo.value.detail
+    assert detail["code"] == "instagram_login_endpoint_broken"
+    assert "sessionid" in detail["message"]
+    assert "Session Cookie" in detail["message"]
+

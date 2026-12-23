@@ -135,6 +135,30 @@ def decode_session(token: str) -> dict:
     return json.loads(token[len(SESSION_PREFIX) :])
 
 
+def _session_established(cl: Any) -> bool:
+    """Whether a login handshake already yielded a usable session.
+
+    Instagram's 2026 ``accounts/login/`` endpoint can answer with a null payload that
+    instagrapi surfaces as an error *after* it has already stored the ``sessionid``
+    cookie. Checking for a populated user id / ``sessionid`` / authorization data
+    tells us whether the session is actually usable despite the raised exception.
+    """
+    try:
+        if cl.user_id:
+            return True
+    except (AttributeError, TypeError, ValueError):
+        pass
+    try:
+        if (cl.cookie_dict or {}).get("sessionid"):
+            return True
+    except (AttributeError, TypeError, ValueError):
+        pass
+    try:
+        return bool(cl.authorization_data)
+    except AttributeError:
+        return False
+
+
 def _resolve_account(cl: Any, submitted_username: str | None = None) -> tuple[str, str]:
     """Resolve ``(user_id, username)`` for a freshly logged-in client, tolerantly.
 
@@ -197,7 +221,9 @@ def login_with_credentials(
     from instagrapi.exceptions import (
         BadPassword,
         ChallengeRequired,
+        ClientError,
         ClientNeedsUpgradeError,
+        ClientNotFoundError,
         PleaseWaitFewMinutes,
         TwoFactorRequired,
     )
@@ -241,6 +267,33 @@ def login_with_credentials(
             "instagram_login_failed",
             f"Instagram rejected that username or password. ({_exc_detail(exc)})",
         ) from exc
+    except (ClientNotFoundError, ClientError) as exc:
+        # Instagram's 2026 ``accounts/login/`` endpoint can answer with a null payload
+        # that instagrapi surfaces as ``ClientNotFoundError`` *after* it has already
+        # stored the session. If the handshake left us a usable session, the login did
+        # succeed — carry on and let ``_resolve_account`` fill in id/username.
+        if "Payload returned is null" in str(exc) and _session_established(cl):
+            logger.warning(
+                "Instagram returned no login payload but the session was established; "
+                "continuing with the captured session."
+            )
+        elif "Payload returned is null" in str(exc):
+            logger.warning("Instagram password login returned a null payload and no session.")
+            raise api_error(
+                status.HTTP_400_BAD_REQUEST,
+                "instagram_login_endpoint_broken",
+                "Instagram returned an empty response to the password login, so no session "
+                "was created. Paste your Instagram sessionid cookie into the Session Cookie "
+                "field instead — that path (login_by_sessionid) skips the login endpoint "
+                f"that is failing. ({_exc_detail(exc)})",
+            ) from exc
+        else:
+            logger.warning("Instagram credential login failed (%s).", type(exc).__name__)
+            raise api_error(
+                status.HTTP_400_BAD_REQUEST,
+                "instagram_login_failed",
+                f"Instagram login failed. ({_exc_detail(exc)})",
+            ) from exc
     except Exception as exc:
         logger.warning("Instagram credential login failed (%s).", type(exc).__name__)
         raise api_error(
