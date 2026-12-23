@@ -23,7 +23,7 @@ function Price({ plan, billing }: { plan: Plan; billing: Billing }) {
 
   return (
     <span className="flex items-end gap-1">
-      <span className="text-2xl font-bold leading-none">$</span>
+      <span className="text-sm font-bold leading-none">AZN</span>
       <span className="relative inline-flex h-11 overflow-hidden">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span

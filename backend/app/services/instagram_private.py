@@ -19,6 +19,7 @@ from typing import Any
 
 from fastapi import status
 
+from ..config import get_settings
 from ..errors import api_error
 
 logger = logging.getLogger(__name__)
@@ -31,15 +32,29 @@ DEFAULT_LIMIT_POSTS = 10
 MAX_COMMENTS = 100
 
 
+def _apply_proxy(cl: Any) -> None:
+    """Route ``cl`` through INSTAGRAM_PROXY_URL when one is configured.
+
+    Instagram aggressively challenges logins and API calls that come from data
+    centre IPs, so operators can point the private-API traffic at a residential
+    proxy. Unset -> nothing happens and the client talks to Instagram directly.
+    """
+    proxy = get_settings().effective_instagram_proxy
+    if proxy:
+        cl.set_proxy(proxy)
+
+
 def _client() -> Any:
-    """A fresh instagrapi ``Client``.
+    """A fresh instagrapi ``Client``, proxied when INSTAGRAM_PROXY_URL is set.
 
     Imported lazily so the Meta Graph API path keeps working even if the optional
     private-API dependency is unavailable.
     """
     from instagrapi import Client
 
-    return Client()
+    cl = Client()
+    _apply_proxy(cl)
+    return cl
 
 
 def is_session_token(token: str | None) -> bool:
@@ -116,9 +131,14 @@ def login_with_credentials(
 
 
 def _restore(settings_dict: dict) -> Any:
-    """Build a Client and restore a previously serialized session into it."""
+    """Build a Client and restore a previously serialized session into it.
+
+    The proxy is (re)applied after ``set_settings`` so restored clients used for
+    fetching comments and posting replies take the same egress path as login.
+    """
     cl = _client()
     cl.set_settings(settings_dict)
+    _apply_proxy(cl)
     return cl
 
 

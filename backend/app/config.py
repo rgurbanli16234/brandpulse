@@ -149,6 +149,13 @@ class Settings(BaseSettings):
     meta_login_config_id: str | None = "1582954399885349"
     meta_graph_version: str = "v21.0"
 
+    # Optional egress proxy for the instagrapi (private API) Instagram calls. When
+    # set, every instagrapi client routes its HTTP traffic through it — used to run
+    # logins, syncs and replies from a residential IP instead of the host's data
+    # centre IP. Format: scheme://[user:pass@]host:port (http or socks5). Empty ->
+    # direct connection (default).
+    instagram_proxy_url: str | None = None
+
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() in {"production", "prod"}
@@ -171,6 +178,12 @@ class Settings(BaseSettings):
     def effective_invite_code(self) -> str | None:
         """The invite code to enforce, or None when registration is open."""
         value = (self.invite_code or "").strip()
+        return value or None
+
+    @property
+    def effective_instagram_proxy(self) -> str | None:
+        """The instagrapi egress proxy URL, or None when Instagram goes direct."""
+        value = (self.instagram_proxy_url or "").strip()
         return value or None
 
     def is_admin_email(self, email: str | None) -> bool:

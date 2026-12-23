@@ -6,10 +6,14 @@ stubbed, so the suite never touches Instagram.
 
 from __future__ import annotations
 
+import sys
+import types
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.errors import api_error
 from app.models import Mention, SocialConnection, User
 from app.services import instagram, instagram_private
@@ -263,3 +267,68 @@ def test_reply_endpoint_uses_the_private_api_for_session_accounts(
     assert response.status_code == 200, response.text
     assert response.json()["sent"] is True
     assert seen == {"comment_id": "c1", "text": "Hi there!"}
+
+
+# ---------- residential proxy wiring ----------
+
+
+class _FakeClient:
+    """Minimal instagrapi ``Client`` stand-in that records proxy + settings calls."""
+
+    def __init__(self) -> None:
+        self.proxy: str | None = None
+        self.settings: dict | None = None
+
+    def set_proxy(self, proxy: str) -> None:
+        self.proxy = proxy
+
+    def set_settings(self, settings: dict) -> None:
+        self.settings = settings
+
+
+def _isolated_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read Settings straight from the environment, ignoring a developer's .env file.
+
+    ``instagram_private`` calls ``get_settings()``; patching it with ``_env_file=None``
+    keeps these tests deterministic whether or not a real ``.env`` exists.
+    """
+    monkeypatch.setattr(instagram_private, "get_settings", lambda: Settings(_env_file=None))
+
+
+def _fake_instagrapi(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Register a stand-in ``instagrapi`` module in ``sys.modules``.
+
+    ``_client`` imports ``Client`` lazily, so the private-API dependency is optional.
+    Injecting the module keeps these tests runnable without ``instagrapi`` installed.
+    """
+    module = types.ModuleType("instagrapi")
+    module.Client = _FakeClient
+    monkeypatch.setitem(sys.modules, "instagrapi", module)
+
+
+def test_client_sets_proxy_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_instagrapi(monkeypatch)
+    monkeypatch.setenv("INSTAGRAM_PROXY_URL", "http://user:pass@proxy.example:8888")
+    _isolated_settings(monkeypatch)
+
+    client = instagram_private._client()
+    assert client.proxy == "http://user:pass@proxy.example:8888"
+
+
+def test_client_skips_proxy_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_instagrapi(monkeypatch)
+    monkeypatch.delenv("INSTAGRAM_PROXY_URL", raising=False)
+    _isolated_settings(monkeypatch)
+
+    client = instagram_private._client()
+    assert client.proxy is None
+
+
+def test_restore_applies_proxy_to_restored_clients(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_instagrapi(monkeypatch)
+    monkeypatch.setenv("INSTAGRAM_PROXY_URL", "socks5://user:pass@proxy.example:1080")
+    _isolated_settings(monkeypatch)
+
+    client = instagram_private._restore(SETTINGS_PAYLOAD)
+    assert client.proxy == "socks5://user:pass@proxy.example:1080"
+    assert client.settings == SETTINGS_PAYLOAD

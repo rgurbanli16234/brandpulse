@@ -24,12 +24,12 @@
       "pro": {
         "name": "Pro",
         "tagline": "Hər gün monitorinq aparan bir biznes üçün.",
-        "cta": "14 günlük sınağa başla"
+        "cta": "1 ay pulsuz sınağa başla"
       },
       "business": {
         "name": "Business",
         "tagline": "Bir neçə brend və ya filialı idarə edən şirkətlər üçün.",
-        "cta": "14 günlük sınağa başla"
+        "cta": "1 ay pulsuz sınağa başla"
       },
       "enterprise": {
         "name": "Enterprise",
@@ -121,7 +121,7 @@
     "items": {
       "trial": {
         "question": "Sınaq müddəti var?",
-        "answer": "Prototipdən öz demo məlumatlarınızla pulsuz istifadə edə bilərsiniz — tətbiqin heç bir yerində ödəniş addımı yoxdur. Yuxarıdakı ödənişli tariflər nümunəvidir və istehsalat versiyasının nəyi əhatə edəcəyini göstərir."
+        "answer": "Bəli — Pro və Business tarifləri 1 ay pulsuz sınaq ilə başlayır. Prototipdən öz demo məlumatlarınızla pulsuz istifadə edə bilərsiniz və tətbiqin heç bir yerində ödəniş addımı yoxdur. Yuxarıdakı ödənişli tariflər nümunəvidir və istehsalat versiyasının nəyi əhatə edəcəyini göstərir."
       },
       "changePlans": {
         "question": "Sonradan tarifi dəyişə bilərəm?",

@@ -24,12 +24,12 @@
       "pro": {
         "name": "Pro",
         "tagline": "For a single business that monitors every day.",
-        "cta": "Start 14-day trial"
+        "cta": "Start 1-month free trial"
       },
       "business": {
         "name": "Business",
         "tagline": "For companies running several brands or locations.",
-        "cta": "Start 14-day trial"
+        "cta": "Start 1-month free trial"
       },
       "enterprise": {
         "name": "Enterprise",
@@ -121,7 +121,7 @@
     "items": {
       "trial": {
         "question": "Is there a trial?",
-        "answer": "The prototype is free to use with your own demo data — there is no payment step anywhere in the app. The paid plans above are illustrative and show what a production version would include."
+        "answer": "Yes — Pro and Business start with a 1-month free trial. The prototype itself is free to use with your own demo data, and there is no payment step anywhere in the app. The paid plans above are illustrative and show what a production version would include."
       },
       "changePlans": {
         "question": "Can I change plans later?",

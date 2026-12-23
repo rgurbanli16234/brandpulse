@@ -18,7 +18,7 @@ export type PlanFeature = {
 
 export type Plan = {
   id: PlanId;
-  /** Monthly price in USD, or null for "Custom". */
+  /** Monthly price in AZN, or null for "Custom". */
   priceMonthly: number | null;
   /** Effective monthly price when billed yearly (equals monthly when free). */
   priceYearly: number | null;
@@ -38,42 +38,31 @@ export const PLANS: Plan[] = [
     priceYearly: 0,
     features: [
       { key: "demoData", state: "available" },
-      { key: "playground", state: "available" },
       { key: "manualImport", state: "available" },
       { key: "oneProject", state: "available" },
-      { key: "dashboard", state: "available" },
       { key: "history7", state: "available" },
-      { key: "inAppAlerts", state: "available" },
     ],
   },
   {
     id: "pro",
-    priceMonthly: 19,
-    priceYearly: 16,
+    priceMonthly: 32,
+    priceYearly: 32,
     highlighted: true,
     features: [
-      { key: "everythingDemo", state: "available" },
       { key: "rssSources", state: "available" },
       { key: "emailAlerts", state: "available" },
-      { key: "history30", state: "available" },
       { key: "keywords5", state: "available" },
-      { key: "threeLanguages", state: "available" },
       { key: "replyDrafts", state: "available" },
     ],
   },
   {
     id: "business",
-    priceMonthly: 59,
-    priceYearly: 49,
+    priceMonthly: 100,
+    priceYearly: 100,
     features: [
-      { key: "everythingPro", state: "available" },
       { key: "multiProject", state: "available" },
       { key: "webhookAlerts", state: "available" },
       { key: "unlimitedKeywords", state: "available" },
-      { key: "priorityBreakdown", state: "available" },
-      { key: "neuralMode", state: "available" },
-      { key: "history12", state: "soon" },
-      { key: "teamMembers", state: "soon" },
     ],
   },
   {
@@ -81,12 +70,9 @@ export const PLANS: Plan[] = [
     priceMonthly: null,
     priceYearly: null,
     features: [
-      { key: "everythingBusiness", state: "available" },
       { key: "customIntegrations", state: "soon" },
       { key: "sso", state: "soon" },
       { key: "dedicatedSupport", state: "soon" },
-      { key: "modelTuning", state: "soon" },
-      { key: "onPremise", state: "soon" },
       { key: "sla", state: "soon" },
     ],
   },
